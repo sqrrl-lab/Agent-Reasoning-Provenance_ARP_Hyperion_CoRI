@@ -4,7 +4,23 @@
 
 > Trust should be something we can check, not something we are simply asked to grant.
 
-**Status:** Independent research · Draft specification v0.1 · Reference implementation planned
+**Status:** Independent research · Draft specification v0.1 · Experimental Python producer and verifier
+
+## Run a signed handoff
+
+From the repository root, use Python 3.11, 3.12 or 3.13 and a virtual environment. On Windows PowerShell, activate it with `.\.venv\Scripts\Activate.ps1`.
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install --require-hashes -r reference/requirements.txt
+python -m pip install --no-deps ./reference
+python -m unittest discover -s reference/tests -v
+arp demo
+python tools/check_contracts.py
+```
+
+The demo creates two signed synthetic records. Agent B verifies A’s record, applies its own policy and records its decision to modify. It then checks the link between their records. A second example writes the public inputs needed to run the verifier yourself. [Runnable examples](reference/examples/README.md)
 
 ## What is ARP?
 
@@ -85,21 +101,19 @@ These distinctions define the research problem rather than diminish it. The aim 
 
 | Resource | Description |
 | --- | --- |
-| [ARP-0001](spec/ARP-0001-agent-reasoning-provenance.docx) | Record format, integrity, signing, segmentation, and producer conformance (v0.1, draft revision 3). |
-| [ARP-0002](spec/ARP-0002-verification-procedure.docx) | Ordered verification pipeline, failure semantics, consumer trust decisions, and verifier conformance (v0.1 draft). |
-| [JSON Schema](schema/agent-reasoning-provenance-0.1.schema.json) | Machine-readable ARP v0.1 record contract. |
-| [CoRI — Fourth Revision](papers/CoRI_Fourth_Revision.pdf) | Philosophical foundations, the PKD, distributed normative participation, and the research agenda. |
+| [ARP-0001](ARP-0001-agent-reasoning-provenance.docx) | Record format, integrity, signing, segmentation, and producer conformance (v0.1, draft revision 3). |
+| [ARP-0002](ARP-0002-verification-procedure.docx) | Ordered verification pipeline, failure semantics, consumer trust decisions, and verifier conformance (v0.1 draft). |
+| [JSON Schema](agent-reasoning-provenance-0.1.schema.json) | Machine-readable ARP v0.1 record contract. |
+| [CoRI — Fourth Revision](The-Framework-for-Co-Responsible-Intelligence_4th-Revision_v1.2.pdf) | Philosophical foundations, the PKD, distributed normative participation, and the research agenda. |
 | [Trust You Can Check](docs/Trust-You-Can-Check.docx) | Plain-language introduction to the research. |
 | [DN-0001](docs/DN-0001-interactive-proof-of-concept.docx) | Interactive proof-of-concept design note. |
-| [Reference implementation](reference/) | Planned verifier and producer library. |
+| [Python reference implementation](reference/README.md) | Experimental verifier, producer, key directory, local ledger and signed CLI examples. |
+| [Hyperion research artifacts](hyperion/README.md) | Offline schema checks and a reproducible Rust research derivative. |
+| [Repository audit](REPOSITORY_AUDIT_REPORT.md) | Baseline, repairs, validation evidence and unresolved decisions. |
 
 ## Research status and roadmap
 
-The draft specifications, JSON Schema, and philosophical paper are included in this repository. The reference software is not yet included as a working implementation. The planned build sequence is:
-
-1. **Reference verifier:** Native and WebAssembly implementations of ARP-0002, including chain checks and first-divergence reporting.
-2. **Producer library:** Conformant record generation, PKD evaluation harness, canonical hashing, signing, and chain linking.
-3. **Interactive proof of concept:** A demonstration built on the verifier and producer library.
+The Python reference implements a local profile of the draft. The archive contains its historical source snapshot. Native and WebAssembly ARP verifiers, an interactive public demonstration and cross-deployment key authority remain research and development work. The Rust daemon represents a distinct Hyperion research line. The CoRI paper supplies the philosophical framework.
 
 Open research questions include binding declared grounds to actual computation, cross-deployment key authority, external witness anchoring, schema-versioning conventions, and the verification of consequential verifier decisions. External review and implementation testing are needed; no claim of production readiness, independent validation, or formal standards-body adoption is made.
 
@@ -107,11 +121,11 @@ Open research questions include binding declared grounds to actual computation, 
 
 This is independent research led by **Christopher Ryan Evans**. Contributions are welcome, particularly specification review, adversarial examples, cryptographic and interoperability analysis, conformance tests, prototype implementation, and philosophical criticism.
 
-Open an issue to report a defect, challenge an assumption, or propose an improvement. For substantive specification changes, identify the affected version, the problem, and the proposed resolution. The project is deliberately corrigible: its standards must be subject to the same accountability they demand of other systems.
+For confidential security reports, use the process in [SECURITY.md](SECURITY.md). Open an issue to report a non-sensitive defect, challenge an assumption, or propose an improvement. For substantive specification changes, identify the affected version, the problem, and the proposed resolution. The project is deliberately corrigible: its standards must be subject to the same accountability they demand of other systems.
 
 ## Citation and licensing
 
-See [CITATION.cff](CITATION.cff) for citation metadata. The repository's [publishing checklist](PUBLISHING.md) describes the planned release and DOI workflow.
+See [CITATION.cff](CITATION.cff) for citation metadata. Use the commit identifier when citing an unreleased revision.
 
 - **Software:** [Apache License 2.0](LICENSE).
 - **Specifications, papers, and documentation:** [Creative Commons Attribution 4.0 International](LICENSE-DOCS.md).
@@ -120,3 +134,5 @@ See [CITATION.cff](CITATION.cff) for citation metadata. The repository's [publis
 ---
 
 *CoRI / CHRM-HyperionAI Project · Christopher Ryan Evans · 2026*
+
+Engineering revision prepared by OpenAI Codex, 7 December 2026.

@@ -1,0 +1,2 @@
+# Unified diff context records carry a leading space, including on blank lines.
+hyperion/archived-runtime.patch whitespace=-blank-at-eol
