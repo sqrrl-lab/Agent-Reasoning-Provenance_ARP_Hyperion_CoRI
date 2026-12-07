@@ -1553,8 +1553,29 @@ index e41e787..39e7b12 100644
  sha2     = "0.10"
  hex      = "0.4"
  chrono   = { version = "0.4", features = ["serde"] }
+diff --git a/src/config.rs b/src/config.rs
+index 67014c7..d326529 100644
+--- a/src/config.rs
++++ b/src/config.rs
+@@ -83,6 +83,8 @@ impl Default for ProxyConfig {
+ #[derive(Debug, Clone, Deserialize, Serialize)]
+ #[serde(default)]
+ pub struct SensorConfig {
++    /// Disable process collection for a fixture-only run.
++    pub process_enabled: bool,
+     /// Seconds between process-table polls
+     pub process_poll_secs: u64,
+     /// Directories to watch with inotify
+@@ -96,6 +98,7 @@ pub struct SensorConfig {
+ impl Default for SensorConfig {
+     fn default() -> Self {
+         Self {
++            process_enabled:     true,
+             process_poll_secs:   5,
+             watched_paths:       vec![
+                 "/usr/local/bin".to_string(),
 diff --git a/src/control.rs b/src/control.rs
-index 513da38..ef9a80e 100644
+index 513da38..90dee68 100644
 --- a/src/control.rs
 +++ b/src/control.rs
 @@ -73,11 +73,14 @@ async fn get_decisions(State(state): State<ControlState>) -> impl IntoResponse {
@@ -1599,11 +1620,13 @@ index 513da38..ef9a80e 100644
          (StatusCode::OK, Json(OverrideResponse { event_id, directive: req.directive, recorded: true })).into_response()
      } else {
          (StatusCode::NOT_FOUND, Json(serde_json::json!({"error":"deferral_not_found", "event_id": event_id}))).into_response()
-@@ -118,7 +124,16 @@ async fn post_resume(State(state): State<ControlState>) -> impl IntoResponse {
+@@ -117,8 +123,17 @@ async fn post_resume(State(state): State<ControlState>) -> impl IntoResponse {
+     Json(serde_json::json!({"autonomous_suspended": false}))
  }
  
- pub async fn serve(sock_path: &str, state: ControlState) -> Result<()> {
+-pub async fn serve(sock_path: &str, state: ControlState) -> Result<()> {
 -    if Path::new(sock_path).exists() { std::fs::remove_file(sock_path).with_context(|| format!("Cannot remove stale socket at {sock_path}"))?; }
++pub fn bind_listener(sock_path: &str) -> Result<UnixListener> {
 +    // Never unlink an arbitrary file or a live listener at the configured path.
 +    if let Ok(metadata) = std::fs::symlink_metadata(sock_path) {
 +        use std::os::unix::fs::FileTypeExt;
@@ -1617,6 +1640,36 @@ index 513da38..ef9a80e 100644
      if let Some(parent) = Path::new(sock_path).parent() { std::fs::create_dir_all(parent).with_context(|| format!("Cannot create socket directory {}", parent.display()))?; }
      let listener = UnixListener::bind(sock_path).with_context(|| format!("Cannot bind UDS at {sock_path}"))?;
      #[cfg(unix)] {
+@@ -126,6 +141,10 @@ pub async fn serve(sock_path: &str, state: ControlState) -> Result<()> {
+         std::fs::set_permissions(sock_path, std::fs::Permissions::from_mode(0o660))?;
+     }
+     info!(path = sock_path, "Control socket listening");
++    Ok(listener)
++}
++
++pub async fn serve(listener: UnixListener, state: ControlState) -> Result<()> {
+     let router = Router::new().route("/status", get(get_status)).route("/decisions", get(get_decisions)).route("/confirm/{event_id}", post(post_confirm)).route("/override/{event_id}", post(post_override)).route("/kill-switch", post(post_kill_switch)).route("/resume", post(post_resume)).with_state(state);
+     axum::serve(listener, router).await.context("Control socket server exited")?;
+     Ok(())
+@@ -133,3 +152,18 @@ pub async fn serve(sock_path: &str, state: ControlState) -> Result<()> {
+ 
+ #[cfg(test)]
+ mod tests { use super::*; #[test] fn test_kill_switch_default_off() { let state = ControlState::new(); assert!(!state.is_suspended()); } }
++
++#[cfg(test)]
++mod socket_path_tests {
++    use super::*;
++
++    #[test]
++    fn existing_regular_file_is_preserved() -> Result<()> {
++        let path = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
++        std::fs::write(&path, b"existing data")?;
++        assert!(bind_listener(path.to_str().unwrap()).is_err());
++        assert_eq!(std::fs::read(&path)?, b"existing data");
++        std::fs::remove_file(path)?;
++        Ok(())
++    }
++}
 diff --git a/src/governance.rs b/src/governance.rs
 index c5ec7a4..757ba35 100644
 --- a/src/governance.rs
@@ -1920,14 +1973,27 @@ index aa1a7a2..0957ccb 100644
 +    }
 +}
 diff --git a/src/main.rs b/src/main.rs
-index 67e5562..3697b68 100644
+index 67e5562..e168ca9 100644
 --- a/src/main.rs
 +++ b/src/main.rs
-@@ -45,32 +45,32 @@ async fn main() -> Result<()> {
-     }
+@@ -35,42 +35,38 @@ async fn main() -> Result<()> {
+     hrm.train_baseline().await.context("Baseline training failed")?;
+     let ledger = Arc::new(DecisionLedger::open(&cfg.ledger.db_path, &cfg.ledger.jsonl_path).context("Cannot open ledger")?);
+     control.set_ledger(ledger.clone()).await;
++    let socket_path = format!("{}/control.sock", cfg.daemon.state_dir);
++    let listener = crate::control::bind_listener(&socket_path)?;
+     let event_rx = sensor::start_sensors(&cfg).await?;
+-    {
+-        let ctrl = (*control).clone();
+-        let sock = format!("{}/control.sock", cfg.daemon.state_dir);
+-        tokio::spawn(async move {
+-            if let Err(e) = crate::control::serve(&sock, ctrl).await { warn!(error=%e, "Control socket exited"); }
+-        });
+-    }
      info!("All subsystems online");
      tokio::select! {
 -        _ = event_loop(event_rx, hrm, ledger, control.clone()) => { warn!("Event loop exited"); }
++        result = crate::control::serve(listener, (*control).clone()) => { result?; }
 +        result = event_loop(event_rx, hrm, ledger, control.clone()) => { result?; }
          _ = shutdown_signal() => { info!("Shutdown signal — stopping"); }
      }
@@ -1961,7 +2027,15 @@ index 67e5562..3697b68 100644
  }
  
  fn dispatch_action(a: &crate::event::RiskAssessment) {
-@@ -89,10 +89,16 @@ fn load_config() -> Result<config::ChrmConfig> {
+@@ -85,14 +81,23 @@ fn dispatch_action(a: &crate::event::RiskAssessment) {
+ }
+ 
+ fn load_config() -> Result<config::ChrmConfig> {
+-    let path = ProjectDirs::from("com", "HyperionAI", "chrm").map(|d| d.config_dir().join("config.toml")).unwrap_or_else(|| std::path::PathBuf::from("/etc/chrm/config.toml"));
++    let path = std::env::var_os("XDG_CONFIG_HOME").map(std::path::PathBuf::from)
++        .filter(|dir| dir.is_absolute()).map(|dir| dir.join("chrm/config.toml"))
++        .or_else(|| ProjectDirs::from("com", "HyperionAI", "chrm").map(|d| d.config_dir().join("config.toml")))
++        .unwrap_or_else(|| std::path::PathBuf::from("/etc/chrm/config.toml"));
      let builder = ::config::Config::builder()
          .add_source(::config::File::new(path.to_str().unwrap_or("/etc/chrm/config.toml"), ::config::FileFormat::Toml).required(false))
          .add_source(::config::Environment::with_prefix("CHRM").separator("__"));
@@ -2033,7 +2107,7 @@ index 8324ede..8f5d596 100644
 +    }
 +}
 diff --git a/src/reasoning/mod.rs b/src/reasoning/mod.rs
-index c8b6719..a54278e 100644
+index c8b6719..9c140b3 100644
 --- a/src/reasoning/mod.rs
 +++ b/src/reasoning/mod.rs
 @@ -42,7 +42,7 @@ impl HrmOrchestrator {
@@ -2082,7 +2156,7 @@ index c8b6719..a54278e 100644
              policy_evaluation: serde_json::json!({"note":"kill-switch observe passthrough"}),
              uncertainty_evaluation: serde_json::json!({"note":"kill-switch observe passthrough"}),
              governance_evaluation: serde_json::json!({"note":"kill-switch observe passthrough"}),
-@@ -194,3 +198,27 @@ impl HrmOrchestrator {
+@@ -194,3 +198,65 @@ impl HrmOrchestrator {
          )
      }
  }
@@ -2110,6 +2184,145 @@ index c8b6719..a54278e 100644
 +        }
 +    }
 +}
++
++#[cfg(test)]
++mod end_to_end {
++    use super::*;
++    use crate::ledger::DecisionLedger;
++
++    #[tokio::test]
++    async fn startup_training_produces_persistable_decisions() -> Result<()> {
++        let mut config = ChrmConfig::default();
++        config.reasoning.alert_threshold = 0.0; // exercise the evidence path for every fixture
++        config.reasoning.quarantine_threshold = 1.0;
++        let engine = HrmOrchestrator::new(&config, None, Arc::new(ControlState::new()))?;
++        engine.train_baseline().await?;
++        let dir = std::env::temp_dir().join(Uuid::new_v4().to_string());
++        std::fs::create_dir(&dir)?;
++        let log = dir.join("records.jsonl");
++        let ledger = DecisionLedger::open(dir.join("records.db").to_str().unwrap(), log.to_str().unwrap())?;
++        for value in [0.0, 0.5, 1.0] {
++            let event = FeatureVector::new(SensorKind::File, "synthetic-fixture", vec![value; FEATURE_DIM]);
++            let assessment = engine.assess(&event).await?;
++            validate_scores(&assessment.model_scores)?;
++            ledger.record(&assessment, "fixture", "synthetic-fixture").await?;
++        }
++        let rows = ledger.recent_decisions(3).await?;
++        assert_eq!(rows.len(), 3);
++        assert!(rows.iter().all(|r| r.risk_score.is_finite() && r.confidence.is_finite()));
++        let lines = std::fs::read_to_string(log)?;
++        let exports: Vec<serde_json::Value> = lines.lines().map(serde_json::from_str).collect::<Result<_, _>>()?;
++        assert_eq!(exports.len(), 3);
++        assert_eq!(exports[0]["prior_chain_hash"], "genesis");
++        assert_eq!(exports[1]["prior_chain_hash"], exports[0]["chain_hash"]);
++        assert_eq!(exports[2]["prior_chain_hash"], exports[1]["chain_hash"]);
++        assert_eq!(exports[2]["chain_hash"], rows[0].chain_hash);
++        drop(ledger);
++        std::fs::remove_dir_all(dir)?;
++        Ok(())
++    }
++}
+diff --git a/src/reasoning/neural.rs b/src/reasoning/neural.rs
+index 46afe2a..1a17439 100644
+--- a/src/reasoning/neural.rs
++++ b/src/reasoning/neural.rs
+@@ -37,7 +37,7 @@
+ use anyhow::{Context, Result};
+ use candle_core::{DType, Device, Module, Tensor};
+ use candle_nn::{
+-    linear, loss, ops, Activation, Linear, Optimizer, Sequential, VarBuilder, VarMap,
++    linear, ops, Linear, Optimizer, VarBuilder, VarMap,
+     AdamW, ParamsAdamW,
+ };
+ use tracing::{debug, info};
+@@ -99,6 +99,13 @@ impl Mlp {
+     pub fn device(&self) -> &Device { &self.device }
+ }
+ 
++/// Binary cross-entropy evaluated in logit space, including saturated predictions.
++fn binary_logit_loss(logits: &Tensor, labels: &Tensor) -> candle_core::Result<Tensor> {
++    let signed_margin = logits.mul(&labels.affine(-2.0, 1.0)?)?;
++    Tensor::cat(&[&signed_margin.zeros_like()?, &signed_margin], 1)?
++        .log_sum_exp(1)?.mean_all()
++}
++
+ // ── Trainer ───────────────────────────────────────────────────────────────────
+ 
+ /// Encapsulates the VarMap (weight storage) and trained MLP.
+@@ -129,8 +136,12 @@ impl NeuralScorer {
+         labels:        &[f32],
+     ) -> Result<()> {
+         let n = labels.len();
+-        assert_eq!(features_flat.len(), n * FEATURE_DIM,
+-            "features_flat length must equal n_samples × FEATURE_DIM");
++        anyhow::ensure!(n > 0 && n.checked_mul(FEATURE_DIM) == Some(features_flat.len()),
++                        "expected a nonempty matrix with FEATURE_DIM columns");
++        anyhow::ensure!(features_flat.iter().all(|v| v.is_finite())
++                        && labels.iter().all(|v| *v == 0.0 || *v == 1.0),
++                        "training requires finite features and binary labels");
++        self.trained = false;
+ 
+         // ── Build tensors ─────────────────────────────────────────────────────
+         let x_data = Tensor::from_vec(
+@@ -171,13 +182,15 @@ impl NeuralScorer {
+                 let logits = self.model.forward_logits(&x_batch)?;
+ 
+                 // Binary cross-entropy with logits (numerically stable)
+-                let loss = loss::binary_cross_entropy_with_logit(&logits, &y_batch)?;
++                let loss = binary_logit_loss(&logits, &y_batch)?;
++                let batch_loss = loss.to_scalar::<f32>()?;
++                anyhow::ensure!(batch_loss.is_finite(), "non-finite training loss");
+ 
+                 // Backward + step
+                 opt.backward_step(&loss)
+                     .context("Backward step failed")?;
+ 
+-                epoch_loss += loss.to_scalar::<f32>()?;
++                epoch_loss += batch_loss;
+                 n_batches  += 1;
+             }
+ 
+@@ -187,6 +200,8 @@ impl NeuralScorer {
+             }
+         }
+ 
++        let probe = x_data.narrow(0, 0, 1)?;
++        anyhow::ensure!(self.model.forward_prob(&probe)?.is_finite(), "non-finite trained output");
+         self.trained = true;
+         info!("Neural layer training complete");
+         Ok(())
+@@ -237,6 +252,18 @@ mod tests {
+     use super::*;
+     use crate::synthetic;
+ 
++    #[test]
++    fn saturated_logits_have_finite_loss_and_gradients() -> Result<()> {
++        let logits = candle_core::Var::new(&[[-1000f32], [1000.0], [0.0]], &Device::Cpu)?;
++        let labels = Tensor::new(&[[1f32], [1.0], [0.0]], &Device::Cpu)?;
++        let loss = binary_logit_loss(&logits, &labels)?;
++        let expected = (1000.0 + 2.0_f32.ln()) / 3.0;
++        assert!((loss.to_scalar::<f32>()? - expected).abs() < 0.0001);
++        let grads = loss.backward()?;
++        assert!(grads.get(&logits).unwrap().flatten_all()?.to_vec1::<f32>()?.iter().all(|v| v.is_finite()));
++        Ok(())
++    }
++
+     #[test]
+     fn test_score_untrained_is_neutral() {
+         let scorer = NeuralScorer::new().unwrap();
+diff --git a/src/sensor/mod.rs b/src/sensor/mod.rs
+index 3d56646..80de748 100644
+--- a/src/sensor/mod.rs
++++ b/src/sensor/mod.rs
+@@ -21,7 +21,7 @@ pub async fn start_sensors(cfg: &ChrmConfig) -> Result<EventRx> {
+     let (tx, rx) = mpsc::channel::<FeatureVector>(512);
+ 
+     // Process sensor
+-    {
++    if cfg.sensors.process_enabled {
+         let tx  = tx.clone();
+         let cfg = cfg.sensors.clone();
+         tokio::spawn(async move {
 diff --git a/src/sensor/process.rs b/src/sensor/process.rs
 index 7da68a6..9b58002 100644
 --- a/src/sensor/process.rs
