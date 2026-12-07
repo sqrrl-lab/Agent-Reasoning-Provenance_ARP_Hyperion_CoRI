@@ -75,11 +75,13 @@ def _cmd_verify(args) -> int:
         raise ValueError("specified chain file does not exist")
     chain = Ledger(args.chain) if args.chain else None
     verifier = Verifier(directory, chain=chain)
-    result = verifier.verify(record)
+    decision = None
+    if args.tier2:
+        result, decision = verifier.verify_and_decide(record, TrustPolicy())
+    else:
+        result = verifier.verify(record)
     print(json.dumps(result.to_dict(), indent=2))
-    if args.tier2 and result.ok:
-        decision = TrustPolicy().decide(record, tier1_ok=True,
-                                        scheme_recognized=result.scheme_recognized)
+    if decision is not None:
         print(json.dumps({"tier2": decision.to_dict()}, indent=2))
     return 0 if result.ok else 1
 

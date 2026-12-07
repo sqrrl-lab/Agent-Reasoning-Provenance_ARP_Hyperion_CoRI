@@ -155,6 +155,20 @@ class Repairs(unittest.TestCase):
         record["explanation"] = "\ud800"
         self.assertEqual(Verifier(self.keys).verify(record).failure.step, 1)
 
+    def test_verdict_uses_authenticated_snapshot(self):
+        from unittest.mock import Mock
+        record = self.make()
+        policy = Mock(wraps=TrustPolicy())
+        verified, decision = Verifier(self.keys).verify_and_decide(record, policy)
+        self.assertTrue(verified.ok)
+        self.assertEqual(decision.decision, "accept")
+        self.assertIsNot(policy.decide.call_args.args[0], record)
+        record["explanation"] = "later revision"
+        failed, decision = Verifier(self.keys).verify_and_decide(record, policy)
+        self.assertFalse(failed.ok)
+        self.assertIsNone(decision)
+        self.assertEqual(policy.decide.call_count, 1)
+
     def test_key_resolved_once_and_unsigned_principal_label(self):
         from unittest.mock import Mock
         record = self.make()

@@ -75,18 +75,15 @@ All four evaluations pass under A's illustrative policy.
     # -- Agent B verifies (Tier 1) -------------------------------------------
     held_chain = Ledger()
     verifier_b = Verifier(keys, chain=held_chain)
-    result = verifier_b.verify(record_a)
+    result, decision = verifier_b.verify_and_decide(record_a, TrustPolicy(third_party_strict_ni=True))
     print(f"[B] Tier 1: ok={result.ok} steps={result.completed_steps} "
           f"trace_intact={result.trace_intact} scheme_recognized={result.scheme_recognized}")
 
     # -- Agent B decides (Tier 2) ---------------------------------------------
-    if not result.ok:
+    if decision is None:
         print(result.failure)
         return 1
     held_chain.append(record_a)
-    policy_b = TrustPolicy(third_party_strict_ni=True)
-    decision = policy_b.decide(record_a, tier1_ok=result.ok,
-                               scheme_recognized=result.scheme_recognized)
     print(f"[B] Tier 2: decision={decision.decision}")
     for g in decision.grounds:
         print(f"     - {g}")

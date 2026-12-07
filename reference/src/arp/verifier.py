@@ -17,6 +17,7 @@ Tier 1; it simply carries no Tier-2 semantic enrichment.
 
 from __future__ import annotations
 
+import copy
 from binascii import Error as Base64Error
 from dataclasses import dataclass, field
 
@@ -32,6 +33,7 @@ from .crypto import (
 from .errors import ArpError, StepFailure
 from .keys import KeyAuthorityRecord, KeyDirectory
 from .ledger import Ledger
+from .policy import Tier2Decision, TrustPolicy
 from .segments import SCHEME_REGISTRY, verify_trace
 from .validation import SCHEMA, record_error
 
@@ -83,7 +85,7 @@ class Verifier:
 
     @property
     def schema(self) -> dict:
-        return SCHEMA
+        return copy.deepcopy(SCHEMA)
 
     # -- step 1: hash recomputation ----------------------------------------
 
@@ -170,6 +172,15 @@ class Verifier:
         return None
 
     # -- the pipeline -----------------------------------------------------------
+
+    def verify_and_decide(self, record: dict, policy: TrustPolicy) -> tuple[VerificationResult, Tier2Decision | None]:
+        """Evaluate one snapshot, applying the consumer policy only after integrity passes."""
+        snapshot = copy.deepcopy(record)
+        result = self.verify(snapshot)
+        if not result.ok:
+            return result, None
+        return result, policy.decide(snapshot, tier1_ok=result.ok,
+                                     scheme_recognized=result.scheme_recognized)
 
     def verify(self, record: dict) -> VerificationResult:
         """Run Tier 1. First failure halts; see VerificationResult."""
