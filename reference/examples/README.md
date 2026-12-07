@@ -1,14 +1,13 @@
-# Examples
+# Signed handoff examples
 
-The end-to-end example is the ARP-0002 §7 inter-agent handoff scenario,
-implemented as the `arp demo` command (source: `src/arp/demo.py`). It
-produces Agent A's signed record (RPAV reasoning trace included), verifies it
-at Agent B, runs B's Tier 2 policy (decision: modify), emits B's own chained
-verification record per ARP-0002 §5, and demonstrates both tamper paths —
-record-level (caught at step 1) and re-signed trace substitution (caught at
-step 5, divergence reported by ordinal).
+From the repository root, install the reference package using the main README. Run the following commands with the virtual environment active.
 
-```bash
-pip install -r ../requirements.txt
-PYTHONPATH=../src python -m arp.demo
+```sh
+arp demo
+python reference/examples/signed_record.py example-output
+arp verify example-output/record.json --keys example-output/public.json --chain example-output/ledger.jsonl --tier2
 ```
+
+The demo verifies two linked records and prints the consumer’s decision to modify. The file example writes one synthetic record, its held chain and the public key directory to a new directory. The CLI should report Tier 1 success and a Tier 2 decision of `accept`. Each run generates a fresh signing key, record ID and timestamp. The private key stays in memory.
+
+Engineering documentation prepared by OpenAI Codex, 7 December 2026, for the CoRI / CHRM-HyperionAI Project.

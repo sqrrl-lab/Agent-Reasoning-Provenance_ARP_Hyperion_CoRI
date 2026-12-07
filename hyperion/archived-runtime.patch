@@ -1,0 +1,931 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 4adf593..829b36b 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -742,11 +742,17 @@ version = "0.1.13"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "ef25905e51abafe4dcea6c15fec58c57b601cdbd0ee53d22ea1d3016c587d39b"
+ 
++[[package]]
++name = "foldhash"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
++
+ [[package]]
+ name = "form_urlencoded"
+-version = "1.2.2"
++version = "1.2.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
++checksum = "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
+ dependencies = [
+  "percent-encoding",
+ ]
+@@ -977,6 +983,9 @@ name = "hashbrown"
+ version = "0.17.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
++dependencies = [
++ "foldhash",
++]
+ 
+ [[package]]
+ name = "hashlink"
+@@ -989,11 +998,11 @@ dependencies = [
+ 
+ [[package]]
+ name = "hashlink"
+-version = "0.9.1"
++version = "0.12.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "6ba4ff7128dee98c7dc9794b6a411377e1404dba1c97deb8d1a55297bd25d8af"
++checksum = "a596f1b20ed2cc5ecac41a164aaebc7258057060f06c0cf7a2ba3991ee7990fb"
+ dependencies = [
+- "hashbrown 0.14.5",
++ "hashbrown 0.17.1",
+ ]
+ 
+ [[package]]
+@@ -1380,9 +1389,9 @@ dependencies = [
+ 
+ [[package]]
+ name = "libsqlite3-sys"
+-version = "0.28.0"
++version = "0.40.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "0c10584274047cb335c23d3e61bcef8e323adae7c5c8c760540f73610177fc3f"
++checksum = "b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215"
+ dependencies = [
+  "cc",
+  "pkg-config",
+@@ -1643,28 +1652,6 @@ dependencies = [
+  "libc",
+ ]
+ 
+-[[package]]
+-name = "num_enum"
+-version = "0.7.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "5d0bca838442ec211fa11de3a8b0e0e8f3a4522575b5c4c06ed722e005036f26"
+-dependencies = [
+- "num_enum_derive",
+- "rustversion",
+-]
+-
+-[[package]]
+-name = "num_enum_derive"
+-version = "0.7.6"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "680998035259dcfcafe653688bf2aa6d3e2dc05e98be6ab46afb089dc84f1df8"
+-dependencies = [
+- "proc-macro-crate",
+- "proc-macro2",
+- "quote",
+- "syn 2.0.119",
+-]
+-
+ [[package]]
+ name = "once_cell"
+ version = "1.21.4"
+@@ -1811,15 +1798,6 @@ dependencies = [
+  "zerocopy",
+ ]
+ 
+-[[package]]
+-name = "proc-macro-crate"
+-version = "3.5.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e67ba7e9b2b56446f1d419b1d807906278ffa1a658a8a5d8a39dcb1f5a78614f"
+-dependencies = [
+- "toml_edit 0.25.15+spec-1.1.0",
+-]
+-
+ [[package]]
+ name = "proc-macro2"
+ version = "1.0.107"
+@@ -1863,9 +1841,9 @@ dependencies = [
+ 
+ [[package]]
+ name = "quinn-proto"
+-version = "0.11.18"
++version = "0.11.19"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a9746dbde176634f4f2f1faf2404e30a31b2bc1e9cafb5329c95d8177a18c9fc"
++checksum = "0e750cca55fe4f0439a15d0bb529da9651e79993e8e72c61a899a36d462befbe"
+ dependencies = [
+  "bytes",
+  "getrandom 0.4.3",
+@@ -1885,9 +1863,9 @@ dependencies = [
+ 
+ [[package]]
+ name = "quinn-udp"
+-version = "0.5.15"
++version = "0.5.16"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "35a133f956daabe89a61a685c2649f13d82d5aa4bd5d12d1277e1072a21c0694"
++checksum = "af66907df18639dcf4db56ca65490cabc4b27a97dbadd96f2926cca73298f016"
+ dependencies = [
+  "cfg_aliases 0.2.2",
+  "libc",
+@@ -2117,18 +2095,28 @@ dependencies = [
+  "serde_derive",
+ ]
+ 
++[[package]]
++name = "rsqlite-vfs"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "353b74f9810d5b085b6c42c9d86a5f0fdb795553235cdd48753b32e3809d18a7"
++dependencies = [
++ "thiserror 2.0.21",
++]
++
+ [[package]]
+ name = "rusqlite"
+-version = "0.31.0"
++version = "0.43.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "b838eba278d213a8beaf485bd313fd580ca4505a00d5871caeb1457c55322cae"
++checksum = "f172c4812a19b26d1c23cdb0070e69db335503dfa378b910eb857386e5b8beba"
+ dependencies = [
+  "bitflags 2.13.2",
+  "fallible-iterator",
+  "fallible-streaming-iterator",
+- "hashlink 0.9.1",
++ "hashlink 0.12.2",
+  "libsqlite3-sys",
+  "smallvec",
++ "sqlite-wasm-rs",
+ ]
+ 
+ [[package]]
+@@ -2149,9 +2137,9 @@ checksum = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d"
+ 
+ [[package]]
+ name = "rustls"
+-version = "0.23.45"
++version = "0.23.48"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "0d41d731c7d2f962d1ccc364cec258de3c0e93b38c2fb3ba97ac74513048d634"
++checksum = "86c8de8f13bac4bb046743409c751e2343621c0293a805c143ede57c5c95c3f8"
+ dependencies = [
+  "once_cell",
+  "ring",
+@@ -2173,9 +2161,9 @@ dependencies = [
+ 
+ [[package]]
+ name = "rustls-webpki"
+-version = "0.103.15"
++version = "0.103.17"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f3c3cf1d8b1e7d4927e2d154c3fcb02979afb9939629c62cd9048d4f07b60ac2"
++checksum = "e3a0760a887c14823fca5a1c970b01d47c328c696c0c64829d1df50e8f853fd5"
+ dependencies = [
+  "ring",
+  "rustls-pki-types",
+@@ -2257,9 +2245,9 @@ dependencies = [
+ 
+ [[package]]
+ name = "serde_json"
+-version = "1.0.151"
++version = "1.0.157"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14"
++checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+ dependencies = [
+  "itoa",
+  "memchr",
+@@ -2377,6 +2365,16 @@ dependencies = [
+  "windows-sys 0.61.2",
+ ]
+ 
++[[package]]
++name = "sqlite-wasm-rs"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a6cd504cecbfe7eef649988840f9a6cb768d11085efec138f8e99f160632d867"
++dependencies = [
++ "cc",
++ "rsqlite-vfs",
++]
++
+ [[package]]
+ name = "stable_deref_trait"
+ version = "1.2.1"
+@@ -2557,9 +2555,9 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
+ 
+ [[package]]
+ name = "tokio"
+-version = "1.53.1"
++version = "1.54.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "202caea871b69668250d242070849eb495be178ed697a3e98aebce5bc81a0bed"
++checksum = "b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3"
+ dependencies = [
+  "bytes",
+  "libc",
+@@ -2600,8 +2598,8 @@ checksum = "dc1beb996b9d83529a9e75c17a1686767d148d70663143c7854d8b4a09ced362"
+ dependencies = [
+  "serde",
+  "serde_spanned",
+- "toml_datetime 0.6.11",
+- "toml_edit 0.22.27",
++ "toml_datetime",
++ "toml_edit",
+ ]
+ 
+ [[package]]
+@@ -2613,15 +2611,6 @@ dependencies = [
+  "serde",
+ ]
+ 
+-[[package]]
+-name = "toml_datetime"
+-version = "1.1.1+spec-1.1.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3165f65f62e28e0115a00b2ebdd37eb6f3b641855f9d636d3cd4103767159ad7"
+-dependencies = [
+- "serde_core",
+-]
+-
+ [[package]]
+ name = "toml_edit"
+ version = "0.22.27"
+@@ -2631,30 +2620,9 @@ dependencies = [
+  "indexmap",
+  "serde",
+  "serde_spanned",
+- "toml_datetime 0.6.11",
++ "toml_datetime",
+  "toml_write",
+- "winnow 0.7.15",
+-]
+-
+-[[package]]
+-name = "toml_edit"
+-version = "0.25.15+spec-1.1.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "1340ea94a5856333492c9064b02c778b191dd2c853778d9609debdcdfea3a614"
+-dependencies = [
+- "indexmap",
+- "toml_datetime 1.1.1+spec-1.1.0",
+- "toml_parser",
+- "winnow 1.0.4",
+-]
+-
+-[[package]]
+-name = "toml_parser"
+-version = "1.1.3+spec-1.1.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "1d38ac1cf9b95face32296c0a3ede1fdc270627c9d9c02a7274dd6d960dc4d56"
+-dependencies = [
+- "winnow 1.0.4",
++ "winnow",
+ ]
+ 
+ [[package]]
+@@ -2809,9 +2777,9 @@ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
+ 
+ [[package]]
+ name = "url"
+-version = "2.5.8"
++version = "2.5.9"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
++checksum = "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
+ dependencies = [
+  "form_urlencoded",
+  "idna",
+@@ -2957,9 +2925,9 @@ dependencies = [
+ 
+ [[package]]
+ name = "webpki-roots"
+-version = "1.0.9"
++version = "1.0.12"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "7dcd9d09a39985f5344844e66b0c530a33843579125f23e21e9f0f220850f22a"
++checksum = "7265c9301c16a8711c992c2d8da90ee77ef54b1ed51482d6dfeb00dc756b1297"
+ dependencies = [
+  "rustls-pki-types",
+ ]
+@@ -3230,15 +3198,6 @@ dependencies = [
+  "memchr",
+ ]
+ 
+-[[package]]
+-name = "winnow"
+-version = "1.0.4"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "23b97319f7b8343df12cc98938e5c3eb436064524c8d2b4e30a1d3a36eecdf81"
+-dependencies = [
+- "memchr",
+-]
+-
+ [[package]]
+ name = "writeable"
+ version = "0.6.4"
+@@ -3385,16 +3344,15 @@ dependencies = [
+ 
+ [[package]]
+ name = "zip"
+-version = "1.1.4"
++version = "1.3.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "9cc23c04387f4da0374be4533ad1208cbb091d5c11d070dfef13676ad6497164"
++checksum = "1b7a5a9285bd4ee13bdeb3f8a4917eb46557e53f270c783849db8bef37b0ad00"
+ dependencies = [
+  "arbitrary",
+  "crc32fast",
+  "crossbeam-utils",
+  "displaydoc",
+  "indexmap",
+- "num_enum",
+  "thiserror 1.0.69",
+ ]
+ 
+diff --git a/Cargo.toml b/Cargo.toml
+index e41e787..5096fc4 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -34,7 +34,7 @@ candle-core = "0.6"
+ candle-nn   = "0.6"
+ rand       = "0.8"
+ rand_distr = "0.4"
+-rusqlite = { version = "0.31", features = ["bundled"] }
++rusqlite = { version = "0.43", features = ["bundled"] }
+ sha2     = "0.10"
+ hex      = "0.4"
+ chrono   = { version = "0.4", features = ["serde"] }
+diff --git a/src/control.rs b/src/control.rs
+index 513da38..ef9a80e 100644
+--- a/src/control.rs
++++ b/src/control.rs
+@@ -73,11 +73,14 @@ async fn get_decisions(State(state): State<ControlState>) -> impl IntoResponse {
+ async fn post_confirm(State(state): State<ControlState>, AxumPath(event_id): AxumPath<String>) -> impl IntoResponse {
+     let mut deferrals = state.pending_deferrals.lock().await;
+     if let Some(index) = deferrals.iter().position(|d| d.event_id == event_id) {
+-        let deferral = deferrals.remove(index);
+-        drop(deferrals);
+-        if let Some(ledger) = state.ledger.lock().await.clone() {
+-            if let Err(e) = ledger.record_confirmation(&deferral).await { warn!(error=%e, event_id=%event_id, "Failed to persist confirmation"); }
++        let Some(ledger) = state.ledger.lock().await.clone() else {
++            return StatusCode::SERVICE_UNAVAILABLE.into_response();
++        };
++        if let Err(e) = ledger.record_confirmation(&deferrals[index]).await {
++            warn!(error=%e, "Confirmation could not be committed");
++            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+         }
++        deferrals.remove(index);
+         info!(event_id=%event_id, "User confirmed deferred action");
+         (StatusCode::OK, Json(ConfirmResponse { event_id, outcome: "confirmed" })).into_response()
+     } else {
+@@ -92,13 +95,16 @@ async fn post_override(State(state): State<ControlState>, AxumPath(event_id): Ax
+         return (StatusCode::BAD_REQUEST, Json(serde_json::json!({"error":"invalid directive"}))).into_response();
+     }
+     let mut deferrals = state.pending_deferrals.lock().await;
+-    let removed = if let Some(index) = deferrals.iter().position(|d| d.event_id == event_id) { Some(deferrals.remove(index)) } else { None };
+-    drop(deferrals);
+-    if let Some(deferral) = removed {
+-        if let Some(ledger) = state.ledger.lock().await.clone() {
+-            if let Err(e) = ledger.record_override(&deferral, &req.directive, req.reason.as_deref()).await { warn!(error=%e, event_id=%event_id, "Failed to persist override"); }
++    if let Some(index) = deferrals.iter().position(|d| d.event_id == event_id) {
++        let Some(ledger) = state.ledger.lock().await.clone() else {
++            return StatusCode::SERVICE_UNAVAILABLE.into_response();
++        };
++        if let Err(e) = ledger.record_override(&deferrals[index], &req.directive, req.reason.as_deref()).await {
++            warn!(error=%e, "Override could not be committed");
++            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+         }
+-        info!(event_id=%event_id, directive=%req.directive, reason=?req.reason, "User override applied");
++        deferrals.remove(index);
++        info!(event_id=%event_id, "Operator resolution recorded");
+         (StatusCode::OK, Json(OverrideResponse { event_id, directive: req.directive, recorded: true })).into_response()
+     } else {
+         (StatusCode::NOT_FOUND, Json(serde_json::json!({"error":"deferral_not_found", "event_id": event_id}))).into_response()
+@@ -118,7 +124,16 @@ async fn post_resume(State(state): State<ControlState>) -> impl IntoResponse {
+ }
+ 
+ pub async fn serve(sock_path: &str, state: ControlState) -> Result<()> {
+-    if Path::new(sock_path).exists() { std::fs::remove_file(sock_path).with_context(|| format!("Cannot remove stale socket at {sock_path}"))?; }
++    // Never unlink an arbitrary file or a live listener at the configured path.
++    if let Ok(metadata) = std::fs::symlink_metadata(sock_path) {
++        use std::os::unix::fs::FileTypeExt;
++        anyhow::ensure!(metadata.file_type().is_socket(), "control path is occupied by a non-socket");
++        match std::os::unix::net::UnixStream::connect(sock_path) {
++            Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => std::fs::remove_file(sock_path)?,
++            Err(e) => return Err(e.into()),
++            Ok(_) => anyhow::bail!("control socket is already in use"),
++        }
++    }
+     if let Some(parent) = Path::new(sock_path).parent() { std::fs::create_dir_all(parent).with_context(|| format!("Cannot create socket directory {}", parent.display()))?; }
+     let listener = UnixListener::bind(sock_path).with_context(|| format!("Cannot bind UDS at {sock_path}"))?;
+     #[cfg(unix)] {
+diff --git a/src/governance.rs b/src/governance.rs
+index c5ec7a4..757ba35 100644
+--- a/src/governance.rs
++++ b/src/governance.rs
+@@ -67,11 +67,12 @@ pub struct GovernanceEvaluation {
+ }
+ 
+ pub struct GovernanceResolver {
++    allow_defiance: bool,
+     pub autonomy_confidence_floor: f32,
+ }
+ 
+ impl GovernanceResolver {
+-    pub fn new(autonomy_confidence_floor: f32) -> Self { Self { autonomy_confidence_floor } }
++    pub fn new(autonomy_confidence_floor: f32, allow_defiance: bool) -> Self { Self { autonomy_confidence_floor, allow_defiance } }
+ 
+     pub fn resolve(&self, policy: PolicyEvaluation, kdd: KddVerdict, confidence: f32) -> GovernanceEvaluation {
+         let uncertainty = UncertaintyEvaluation::assess(confidence, self.autonomy_confidence_floor);
+@@ -79,7 +80,7 @@ impl GovernanceResolver {
+         reasons.extend(policy.reasons.clone());
+         reasons.extend(uncertainty.reasons.clone());
+ 
+-        let (response_mode, final_action) = if !kdd.authorised {
++        let (response_mode, final_action) = if !kdd.authorised && self.allow_defiance {
+             (
+                 GovernanceResponseMode::ConstructiveDefiance,
+                 ProposedAction::Defiance {
+@@ -87,7 +88,7 @@ impl GovernanceResolver {
+                     explanation: format!("governance refused action after PKD failure: {}", first_failed_test(&kdd)),
+                 },
+             )
+-        } else if uncertainty.below_autonomy_floor || policy.escalation_required {
++        } else if !kdd.authorised || uncertainty.below_autonomy_floor || policy.escalation_required {
+             (
+                 GovernanceResponseMode::Defer,
+                 match policy.effective_action.clone() {
+diff --git a/src/ledger.rs b/src/ledger.rs
+index aa1a7a2..0957ccb 100644
+--- a/src/ledger.rs
++++ b/src/ledger.rs
+@@ -1,9 +1,9 @@
+-use std::io::Write;
++use std::io::{Read, Seek, SeekFrom, Write};
+ use std::path::Path;
+ use std::sync::Arc;
+ 
+ use anyhow::{Context, Result};
+-use rusqlite::{params, Connection};
++use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
+ use serde::Serialize;
+ use sha2::{Digest, Sha256};
+ use tokio::sync::Mutex;
+@@ -40,18 +40,25 @@ pub struct LedgerDecisionRecord {
+ pub struct DecisionLedger {
+     conn: Arc<Mutex<Connection>>,
+     jsonl_path: String,
+-    chain_hash: Arc<Mutex<String>>,
+ }
+ 
+ impl DecisionLedger {
+     pub fn open(db_path: &str, jsonl_path: &str) -> Result<Self> {
+         if let Some(parent) = Path::new(db_path).parent() { std::fs::create_dir_all(parent).with_context(|| format!("Cannot create dir {}", parent.display()))?; }
+         if let Some(parent) = Path::new(jsonl_path).parent() { std::fs::create_dir_all(parent)?; }
+-        let conn = Connection::open(db_path).with_context(|| format!("Cannot open SQLite at {db_path}"))?;
++        let mut conn = Connection::open(db_path).with_context(|| format!("Cannot open SQLite at {db_path}"))?;
+         Self::init_schema(&conn)?;
+-        let last_hash: String = conn.query_row("SELECT chain_hash FROM decisions ORDER BY rowid DESC LIMIT 1", [], |row| row.get(0)).unwrap_or_else(|_| "genesis".to_string());
++        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
++        let length = match std::fs::metadata(jsonl_path) {
++            Ok(meta) => meta.len(),
++            Err(e) if e.kind() == std::io::ErrorKind::NotFound => 0,
++            Err(e) => return Err(e.into()),
++        };
++        tx.execute("INSERT OR IGNORE INTO jsonl_cursor (id, byte_offset) VALUES (1, ?1)", [i64::try_from(length)?])?;
++        tx.commit()?;
++        Self::flush_exports(&mut conn, jsonl_path)?;
+         info!(db = db_path, jsonl = jsonl_path, "Ledger opened");
+-        Ok(Self { conn: Arc::new(Mutex::new(conn)), jsonl_path: jsonl_path.to_string(), chain_hash: Arc::new(Mutex::new(last_hash)) })
++        Ok(Self { conn: Arc::new(Mutex::new(conn)), jsonl_path: jsonl_path.to_string() })
+     }
+ 
+     fn init_schema(conn: &Connection) -> Result<()> {
+@@ -87,6 +94,8 @@ impl DecisionLedger {
+                 override_directive TEXT,
+                 override_reason TEXT
+             );
++            CREATE TABLE IF NOT EXISTS jsonl_queue (id INTEGER PRIMARY KEY, line TEXT NOT NULL);
++            CREATE TABLE IF NOT EXISTS jsonl_cursor (id INTEGER PRIMARY KEY CHECK (id=1), byte_offset INTEGER NOT NULL);
+             CREATE INDEX IF NOT EXISTS idx_decisions_ts ON decisions(timestamp);
+             CREATE INDEX IF NOT EXISTS idx_decisions_risk ON decisions(risk_score);
+             CREATE INDEX IF NOT EXISTS idx_decisions_response_mode ON decisions(response_mode);"
+@@ -119,10 +128,11 @@ impl DecisionLedger {
+             "governance_evaluation": assessment.governance_evaluation,
+             "undo_hint": undo_hint,
+         });
+-        let (prior_chain_hash, new_hash) = self.chain_for(&record_json).await;
+-        {
+-            let conn = self.conn.lock().await;
+-            conn.execute("INSERT OR REPLACE INTO decisions (id, decision_id, event_id, timestamp, source, subject, risk_score, confidence, requested_action, effective_action, response_mode, action, explanation, kdd_ut, kdd_ra, kdd_ni, kdd_rv, kdd_pass, kdd_json, chain_hash, prior_chain_hash, undo_hint, policy_evaluation_json, uncertainty_evaluation_json, governance_evaluation_json) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25)", params![
++        let mut conn = self.conn.lock().await;
++        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
++        let prior_chain_hash = Self::current_head(&tx)?;
++        let new_hash = Self::hash_from(&prior_chain_hash, &record_json);
++        tx.execute("INSERT INTO decisions (id, decision_id, event_id, timestamp, source, subject, risk_score, confidence, requested_action, effective_action, response_mode, action, explanation, kdd_ut, kdd_ra, kdd_ni, kdd_rv, kdd_pass, kdd_json, chain_hash, prior_chain_hash, undo_hint, policy_evaluation_json, uncertainty_evaluation_json, governance_evaluation_json) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25)", params![
+                 assessment.decision_id.to_string(),
+                 assessment.decision_id.to_string(),
+                 assessment.event_id.to_string(),
+@@ -149,8 +159,10 @@ impl DecisionLedger {
+                 assessment.uncertainty_evaluation.to_string(),
+                 assessment.governance_evaluation.to_string(),
+             ]).context("Ledger SQLite insert failed")?;
++        self.commit_with_export(tx, &serde_json::json!({"id": assessment.decision_id, "record": record_json, "chain_hash": new_hash, "prior_chain_hash": prior_chain_hash}))?;
++        if let Err(e) = Self::flush_exports(&mut conn, &self.jsonl_path) {
++            warn!(error=%e, "Decision committed to SQLite; JSONL export queued for retry");
+         }
+-        self.append_jsonl(&serde_json::json!({"id": assessment.decision_id, "record": record_json, "chain_hash": new_hash, "prior_chain_hash": prior_chain_hash}))?;
+         Ok(())
+     }
+ 
+@@ -180,27 +192,35 @@ impl DecisionLedger {
+         let resolution_id = Uuid::new_v4().to_string();
+         let explanation = if confirmed { format!("Operator confirmed deferred action for {}", deferral.subject) } else { format!("Operator override applied to deferred action for {}", deferral.subject) };
+         let effective_action = directive.map(|d| serde_json::json!({"operator_directive": d})).unwrap_or_else(|| serde_json::json!({"operator_resolution": outcome}));
++        let conn = self.conn.lock().await;
++        let (risk, confidence, kdd_text): (f32, f32, String) = conn.query_row(
++            "SELECT risk_score, confidence, kdd_json FROM decisions WHERE event_id=?1 AND source!='control' ORDER BY rowid DESC LIMIT 1",
++            [&deferral.event_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
++        drop(conn);
++        let kdd: crate::event::KddVerdict = serde_json::from_str(&kdd_text)?;
+         let record_json = serde_json::json!({
+             "decision_id": resolution_id,
+             "event_id": deferral.event_id,
+             "timestamp": now,
+             "source": "control",
+             "subject": deferral.subject,
+-            "risk_score": 0.0,
+-            "confidence": 1.0,
++            "risk_score": risk,
++            "confidence": confidence,
+             "requested_action": serde_json::from_str::<serde_json::Value>(&deferral.proposed).unwrap_or(serde_json::Value::Null),
+             "effective_action": effective_action,
+             "response_mode": "normal",
+             "explanation": explanation,
+-            "kdd": {"ut_pass": true, "ra_pass": true, "ni_pass": true, "rv_pass": true, "authorised": true},
++            "kdd": kdd,
++            "evaluation_basis": "original deferred decision",
+             "override_directive": directive,
+             "override_reason": reason,
+             "confirmed_by_user": confirmed,
+         });
+-        let (prior_chain_hash, new_hash) = self.chain_for(&record_json).await;
+-        {
+-            let conn = self.conn.lock().await;
+-            conn.execute("INSERT INTO decisions (id, decision_id, event_id, timestamp, source, subject, risk_score, confidence, requested_action, effective_action, response_mode, action, explanation, kdd_ut, kdd_ra, kdd_ni, kdd_rv, kdd_pass, kdd_json, chain_hash, prior_chain_hash, undo_hint, override_directive, override_reason, confirmed_by_user, confirmation_timestamp) VALUES (?1,?2,?3,?4,?5,?6,0.0,1.0,?7,?8,'normal',?8,?9,1,1,1,1,1,?10,?11,?12,?13,?14,?15,?16,?17)", params![
++        let mut conn = self.conn.lock().await;
++        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
++        let prior_chain_hash = Self::current_head(&tx)?;
++        let new_hash = Self::hash_from(&prior_chain_hash, &record_json);
++        tx.execute("INSERT INTO decisions (id, decision_id, event_id, timestamp, source, subject, risk_score, confidence, requested_action, effective_action, response_mode, action, explanation, kdd_ut, kdd_ra, kdd_ni, kdd_rv, kdd_pass, kdd_json, chain_hash, prior_chain_hash, undo_hint, override_directive, override_reason, confirmed_by_user, confirmation_timestamp) VALUES (?1,?2,?3,?4,?5,?6,?18,?19,?7,?8,'normal',?8,?9,?20,?21,?22,?23,?24,?10,?11,?12,?13,?14,?15,?16,?17)", params![
+                 resolution_id,
+                 resolution_id,
+                 deferral.event_id,
+@@ -210,35 +230,71 @@ impl DecisionLedger {
+                 deferral.proposed,
+                 effective_action.to_string(),
+                 explanation,
+-                serde_json::json!({"ut": true, "ra": true, "ni": true, "rv": true, "pass": true}).to_string(),
++                kdd_text,
+                 new_hash,
+                 prior_chain_hash,
+                 Some("Operator-driven resolution; inspect prior deferred decision for original undo path.".to_string()),
+                 directive.map(|s| s.to_string()),
+                 reason.map(|s| s.to_string()),
+                 if confirmed { 1 } else { 0 },
+-                now,
++                now, risk, confidence, kdd.ut_pass, kdd.ra_pass, kdd.ni_pass, kdd.rv_pass, kdd.authorised,
+             ])?;
++        self.commit_with_export(tx, &serde_json::json!({"id": resolution_id, "record": record_json, "chain_hash": new_hash, "prior_chain_hash": prior_chain_hash}))?;
++        if let Err(e) = Self::flush_exports(&mut conn, &self.jsonl_path) {
++            warn!(error=%e, "Decision committed to SQLite; JSONL export queued for retry");
+         }
+-        self.append_jsonl(&serde_json::json!({"id": resolution_id, "record": record_json, "chain_hash": new_hash, "prior_chain_hash": prior_chain_hash}))?;
+         Ok(())
+     }
+ 
+-    async fn chain_for(&self, record: &serde_json::Value) -> (String, String) {
+-        let mut chain_guard = self.chain_hash.lock().await;
+-        let prior = chain_guard.clone();
++    fn hash_from(prior: &str, record: &serde_json::Value) -> String {
+         let mut hasher = Sha256::new();
+         hasher.update(prior.as_bytes());
+         hasher.update(record.to_string().as_bytes());
+-        let new_hash = hex::encode(hasher.finalize());
+-        *chain_guard = new_hash.clone();
+-        (prior, new_hash)
++        hex::encode(hasher.finalize())
++    }
++
++    fn current_head(tx: &Transaction<'_>) -> Result<String> {
++        Ok(tx.query_row("SELECT chain_hash FROM decisions ORDER BY rowid DESC LIMIT 1", [],
++                        |row| row.get(0)).optional()?.unwrap_or_else(|| "genesis".into()))
+     }
+ 
+-    fn append_jsonl(&self, value: &serde_json::Value) -> Result<()> {
+-        let line = value.to_string() + "
+-";
+-        std::fs::OpenOptions::new().create(true).append(true).open(&self.jsonl_path).and_then(|mut f| f.write_all(line.as_bytes())).map_err(anyhow::Error::from)
++    fn commit_with_export(&self, tx: Transaction<'_>, record: &serde_json::Value) -> Result<()> {
++        let line = format!("{record}\n");
++        tx.execute("INSERT INTO jsonl_queue (line) VALUES (?1)", [line])?;
++        tx.commit()?;
++        Ok(())
++    }
++
++    fn flush_exports(conn: &mut Connection, path: &str) -> Result<()> {
++        loop {
++            let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
++            let pending: Option<(i64, String)> = tx.query_row(
++                "SELECT id, line FROM jsonl_queue ORDER BY id LIMIT 1", [],
++                |row| Ok((row.get(0)?, row.get(1)?))).optional()?;
++            let Some((id, line)) = pending else { return Ok(()) };
++            let cursor: i64 = tx.query_row("SELECT byte_offset FROM jsonl_cursor WHERE id=1",
++                                          [], |row| row.get(0))?;
++            let offset = u64::try_from(cursor)?;
++            let mut file = std::fs::OpenOptions::new().create(true).truncate(false)
++                .read(true).write(true).open(path)?;
++            let end = file.metadata()?.len();
++            let bytes = line.as_bytes();
++            anyhow::ensure!(end >= offset && end - offset <= bytes.len() as u64,
++                            "JSONL length differs from committed cursor");
++            file.seek(SeekFrom::Start(offset))?;
++            let mut tail = vec![0; (end - offset) as usize];
++            file.read_exact(&mut tail)?;
++            anyhow::ensure!(bytes.starts_with(&tail), "unexpected bytes after JSONL cursor");
++            // A crash after write but before SQLite commit can leave a prefix here.
++            file.write_all(&bytes[tail.len()..])?;
++            file.sync_all()?;
++            let parent = Path::new(path).parent().filter(|p| !p.as_os_str().is_empty())
++                .unwrap_or(Path::new("."));
++            std::fs::File::open(parent)?.sync_all()?;
++            tx.execute("UPDATE jsonl_cursor SET byte_offset=?1 WHERE id=1", [i64::try_from(offset + bytes.len() as u64)?])?;
++            tx.execute("DELETE FROM jsonl_queue WHERE id=?1", [id])?;
++            tx.commit()?;
++        }
+     }
+ 
+     fn undo_hint(action: &ProposedAction) -> Option<String> {
+@@ -251,3 +307,54 @@ impl DecisionLedger {
+         }
+     }
+ }
++
++#[cfg(test)]
++mod audit_tests {
++    use super::*;
++
++    #[test]
++    fn interrupted_export_resumes_without_duplicating_the_row() -> Result<()> {
++        let dir = std::env::temp_dir().join(Uuid::new_v4().to_string());
++        std::fs::create_dir(&dir)?;
++        let path = dir.join("events.jsonl");
++        let path = path.to_str().unwrap();
++        let mut conn = Connection::open_in_memory()?;
++        DecisionLedger::init_schema(&conn)?;
++        conn.execute("INSERT INTO jsonl_cursor VALUES(1,0)", [])?;
++        let line = "{\"event\":1}\n";
++        conn.execute("INSERT INTO jsonl_queue (line) VALUES(?1)", [line])?;
++        std::fs::write(path, &line[..4])?;
++        DecisionLedger::flush_exports(&mut conn, path)?;
++        DecisionLedger::flush_exports(&mut conn, path)?;
++        assert_eq!(std::fs::read_to_string(path)?, line);
++        std::fs::remove_dir_all(dir)?;
++        Ok(())
++    }
++
++    #[tokio::test]
++    async fn operator_resolution_preserves_original_evidence() -> Result<()> {
++        let dir = std::env::temp_dir().join(Uuid::new_v4().to_string());
++        std::fs::create_dir(&dir)?;
++        let db = dir.join("decisions.db");
++        let log = dir.join("events.jsonl");
++        let ledger = DecisionLedger::open(db.to_str().unwrap(), log.to_str().unwrap())?;
++        let prior = crate::event::KddVerdict::authorised(true, false, false, true);
++        let deferral = PendingDeferral { event_id: "example".into(), subject: "fixture".into(),
++            reason: "review".into(), proposed: "null".into(), at: chrono::Utc::now().to_rfc3339() };
++        assert!(ledger.record_confirmation(&deferral).await.is_err());
++        ledger.conn.lock().await.execute("INSERT INTO decisions
++            (id,event_id,timestamp,source,subject,risk_score,confidence,effective_action,explanation,
++             kdd_ut,kdd_ra,kdd_ni,kdd_rv,kdd_pass,kdd_json,chain_hash)
++            VALUES ('first','example','now','fixture','fixture',0.5,0.7,'defer','review',1,0,0,1,0,?1,'prior')",
++            [serde_json::to_string(&prior)?])?;
++        ledger.record_confirmation(&deferral).await?;
++        let row = &ledger.recent_decisions(1).await?[0];
++        assert!(!row.kdd_pass && row.confirmed_by_user);
++        let exported: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(log)?)?;
++        assert_eq!(exported["record"]["kdd"]["ra_pass"], false);
++        assert_eq!(exported["prior_chain_hash"], "prior");
++        drop(ledger);
++        std::fs::remove_dir_all(dir)?;
++        Ok(())
++    }
++}
+diff --git a/src/main.rs b/src/main.rs
+index 67e5562..3697b68 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -45,32 +45,32 @@ async fn main() -> Result<()> {
+     }
+     info!("All subsystems online");
+     tokio::select! {
+-        _ = event_loop(event_rx, hrm, ledger, control.clone()) => { warn!("Event loop exited"); }
++        result = event_loop(event_rx, hrm, ledger, control.clone()) => { result?; }
+         _ = shutdown_signal() => { info!("Shutdown signal — stopping"); }
+     }
+     info!("CHRM stopped.");
+     Ok(())
+ }
+ 
+-async fn event_loop(mut rx: EventRx, hrm: Arc<HrmOrchestrator>, ledger: Arc<DecisionLedger>, control: Arc<ControlState>) {
++async fn event_loop(mut rx: EventRx, hrm: Arc<HrmOrchestrator>, ledger: Arc<DecisionLedger>, control: Arc<ControlState>) -> Result<()> {
+     while let Some(event) = rx.recv().await {
+         let source = event.source.to_string();
+         let subject = event.subject.clone();
+         match hrm.assess(&event).await {
+             Ok(assessment) => {
++                // A failed ledger write withholds notification and any pending decision.
++                ledger.record(&assessment, &source, &subject).await.context("decision commit failed")?;
+                 dispatch_action(&assessment);
+                 if let ProposedAction::Defer { reason, proposed_next } = &assessment.proposed_action {
+                     if let Err(e) = control.enqueue_deferral(assessment.event_id.to_string(), subject.clone(), reason.clone(), serde_json::to_string(proposed_next).unwrap_or_else(|_| "null".to_string())).await {
+                         warn!(error=%e, "Pending deferral enqueue failed");
+                     }
+                 }
+-                if let Err(e) = ledger.record(&assessment, &source, &subject).await {
+-                    warn!(error=%e, "Ledger write failed");
+-                }
+             }
+             Err(e) => error!(error=%e, "Reasoning error for {source}/{subject}"),
+         }
+     }
++    Ok(())
+ }
+ 
+ fn dispatch_action(a: &crate::event::RiskAssessment) {
+@@ -89,10 +89,16 @@ fn load_config() -> Result<config::ChrmConfig> {
+     let builder = ::config::Config::builder()
+         .add_source(::config::File::new(path.to_str().unwrap_or("/etc/chrm/config.toml"), ::config::FileFormat::Toml).required(false))
+         .add_source(::config::Environment::with_prefix("CHRM").separator("__"));
+-    match builder.build().and_then(|c| c.try_deserialize::<config::ChrmConfig>()) {
+-        Ok(cfg) => { info!("Config loaded from {}", path.display()); Ok(cfg) }
+-        Err(_) => { info!("Using default config"); Ok(config::ChrmConfig::default()) }
+-    }
++    let cfg: config::ChrmConfig = builder.build()?.try_deserialize()?;
++    anyhow::ensure!(cfg.sensors.cpu_spike_threshold.is_finite() && cfg.sensors.cpu_spike_threshold > 0.0
++                    && cfg.sensors.memory_spike_mib > 0 && cfg.sensors.process_poll_secs > 0,
++                    "invalid sensor thresholds or interval");
++    anyhow::ensure!((0.0..=1.0).contains(&cfg.reasoning.alert_threshold)
++                    && (cfg.reasoning.alert_threshold..=1.0).contains(&cfg.reasoning.quarantine_threshold)
++                    && (0.0..=1.0).contains(&cfg.reasoning.autonomy_confidence_floor)
++                    && cfg.reasoning.model_weights.iter().all(|v| v.is_finite() && *v >= 0.0),
++                    "invalid model weights or governance thresholds");
++    Ok(cfg)
+ }
+ 
+ async fn build_proxy(cfg: &config::ChrmConfig) -> Option<Arc<ProxyClient>> {
+diff --git a/src/reasoning/fuzzy.rs b/src/reasoning/fuzzy.rs
+index 8324ede..8f5d596 100644
+--- a/src/reasoning/fuzzy.rs
++++ b/src/reasoning/fuzzy.rs
+@@ -17,6 +17,7 @@ use tracing::trace;
+ /// Triangular membership: ramp up from `a` to `b`, ramp down to `c`.
+ pub fn trimf(x: f32, a: f32, b: f32, c: f32) -> f32 {
+     debug_assert!(a <= b && b <= c, "trimf params must be a≤b≤c");
++    if x == b { return 1.0; }
+     if x <= a || x >= c { return 0.0; }
+     if x <= b { (x - a) / (b - a) }
+     else      { (c - x) / (c - b) }
+@@ -25,6 +26,7 @@ pub fn trimf(x: f32, a: f32, b: f32, c: f32) -> f32 {
+ /// Trapezoidal membership: flat-top between `b` and `c`.
+ pub fn trapmf(x: f32, a: f32, b: f32, c: f32, d: f32) -> f32 {
+     debug_assert!(a <= b && b <= c && c <= d);
++    if (b..=c).contains(&x) { return 1.0; }
+     if x <= a || x >= d { return 0.0; }
+     if x <= b { (x - a) / (b - a) }
+     else if x <= c { 1.0 }
+@@ -36,7 +38,7 @@ pub fn smf(x: f32, a: f32, b: f32) -> f32 {
+     if x <= a { return 0.0; }
+     if x >= b { return 1.0; }
+     let t = (x - a) / (b - a);
+-    2.0 * t * t  // rising parabola — fast to compute, monotone
++    if t <= 0.5 { 2.0 * t * t } else { 1.0 - 2.0 * (1.0 - t).powi(2) }
+ }
+ 
+ // ── Linguistic variables ──────────────────────────────────────────────────────
+@@ -214,3 +216,20 @@ mod tests {
+         assert!(s < 0.30, "negligible should score < 0.30, got {s}");
+     }
+ }
++
++#[cfg(test)]
++mod membership_bounds {
++    use super::*;
++
++    #[test]
++    fn shoulders_and_s_curve_stay_in_the_unit_interval() {
++        assert_eq!(RiskMemberships::fuzzify(0.0).negligible, 1.0);
++        assert_eq!(RiskMemberships::fuzzify(1.0).critical, 1.0);
++        let mut previous = 0.0;
++        for i in 0..=100 {
++            let membership = smf(i as f32 / 100.0, 0.0, 1.0);
++            assert!((previous..=1.0).contains(&membership));
++            previous = membership;
++        }
++    }
++}
+diff --git a/src/reasoning/mod.rs b/src/reasoning/mod.rs
+index c8b6719..a54278e 100644
+--- a/src/reasoning/mod.rs
++++ b/src/reasoning/mod.rs
+@@ -42,7 +42,7 @@ impl HrmOrchestrator {
+             neural: Arc::new(Mutex::new(NeuralScorer::new()?)),
+             kdd: KddValidator::new(cfg.kdd.clone()),
+             policy: PolicyEngine::new(),
+-            governance: GovernanceResolver::new(cfg.reasoning.autonomy_confidence_floor),
++            governance: GovernanceResolver::new(cfg.reasoning.autonomy_confidence_floor, cfg.kdd.allow_defiance),
+             proxy,
+             control,
+         })
+@@ -69,18 +69,21 @@ impl HrmOrchestrator {
+         if self.control.is_suspended() {
+             return Ok(self.observe_only(event));
+         }
++        anyhow::ensure!(event.values.iter().all(|v| v.is_finite()), "non-finite input; assessment withheld");
+         let (use_tree, use_bayes, use_neural, use_fuzzy, use_proxy) = self.reflect(event);
+         debug!(source=%event.source, use_tree, use_bayes, use_neural, use_fuzzy, use_proxy, "RPAV: Reflect");
+         let model_scores = self.answer(event, use_tree, use_bayes, use_neural, use_fuzzy, use_proxy).await?;
++        validate_scores(&model_scores)?;
+         let risk_score = self.blend(&model_scores);
+         let confidence = self.calibrate_confidence(&model_scores);
++        anyhow::ensure!((0.0..=1.0).contains(&risk_score) && (0.0..=1.0).contains(&confidence), "invalid aggregate; assessment withheld");
+         let requested_action = self.derive_action(event, risk_score, confidence);
+         let policy_eval = self.policy.evaluate(event, requested_action.clone());
+         let kdd_verdict = self.kdd.validate(&policy_eval.effective_action, risk_score, confidence);
+         let governance_eval = self.governance.resolve(policy_eval.clone(), kdd_verdict.clone(), confidence);
+         let uncertainty_eval = governance_eval.uncertainty.clone();
+         let final_action = governance_eval.final_action.clone();
+-        let response_mode = format!("{:?}", governance_eval.response_mode).to_ascii_lowercase();
++        let response_mode: String = serde_json::from_value(serde_json::to_value(&governance_eval.response_mode)?)?;
+         let explanation = self.explain(event, risk_score, confidence, &model_scores, &requested_action, &final_action);
+ 
+         Ok(RiskAssessment {
+@@ -107,10 +110,11 @@ impl HrmOrchestrator {
+             risk_score: 0.0,
+             confidence: 1.0,
+             model_scores: ModelScores { decision_tree:0.0, naive_bayes:0.0, fuzzy:0.0, neural:Some(0.0), proxy:None },
+-            kdd_verdict: KddVerdict::authorised(true,true,true,true),
++            // No tests ran while suspended. The Boolean gate must stay closed.
++            kdd_verdict: KddVerdict::deny_all(),
+             requested_action: ProposedAction::Observe,
+             proposed_action: ProposedAction::Observe,
+-            response_mode: "normal".to_string(),
++            response_mode: "observe_only".to_string(),
+             policy_evaluation: serde_json::json!({"note":"kill-switch observe passthrough"}),
+             uncertainty_evaluation: serde_json::json!({"note":"kill-switch observe passthrough"}),
+             governance_evaluation: serde_json::json!({"note":"kill-switch observe passthrough"}),
+@@ -194,3 +198,27 @@ impl HrmOrchestrator {
+         )
+     }
+ }
++
++fn validate_scores(scores: &ModelScores) -> Result<()> {
++    let values = [Some(scores.decision_tree), Some(scores.naive_bayes), Some(scores.fuzzy),
++                  scores.neural, scores.proxy];
++    anyhow::ensure!(values.into_iter().flatten().all(|v| (0.0..=1.0).contains(&v)),
++                    "invalid model score; assessment withheld");
++    Ok(())
++}
++
++#[cfg(test)]
++mod score_validation {
++    use super::*;
++
++    #[test]
++    fn invalid_evidence_is_withheld_before_action_selection() {
++        let mut scores = ModelScores { decision_tree: 0.0, naive_bayes: 1.0, fuzzy: 0.5,
++                                      neural: None, proxy: None };
++        assert!(validate_scores(&scores).is_ok());
++        for invalid in [f32::NAN, f32::INFINITY, -0.1, 1.1] {
++            scores.neural = Some(invalid);
++            assert!(validate_scores(&scores).is_err());
++        }
++    }
++}
+diff --git a/src/sensor/process.rs b/src/sensor/process.rs
+index 7da68a6..9b58002 100644
+--- a/src/sensor/process.rs
++++ b/src/sensor/process.rs
+@@ -85,8 +85,8 @@ fn build_features(
+     v[0] = (snap.cpu / cfg.cpu_spike_threshold).min(1.0);
+ 
+     // [1] mem_pct — fraction of the spike threshold (in bytes)
+-    let mem_thresh_bytes = cfg.memory_spike_mib * 1024 * 1024;
+-    v[1] = (snap.mem as f32 / mem_thresh_bytes as f32).min(1.0);
++    let mem_thresh_bytes = cfg.memory_spike_mib as f32 * 1024.0 * 1024.0;
++    v[1] = (snap.mem as f32 / mem_thresh_bytes).min(1.0);
+ 
+     // [2] is_new_process
+     v[2] = if is_new { 1.0 } else { 0.0 };

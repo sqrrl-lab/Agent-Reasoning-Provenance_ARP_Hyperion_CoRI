@@ -208,19 +208,19 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
   ],
   "properties": {
     "action_token_id": {
-      "$ref": "common.defs.schema.json#/$defs/uuid"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
     },
     "schema_version": {
       "const": "0.4.0"
     },
     "issued_at": {
-      "$ref": "common.defs.schema.json#/$defs/timestamp"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/timestamp"
     },
     "expires_at": {
-      "$ref": "common.defs.schema.json#/$defs/timestamp"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/timestamp"
     },
     "action": {
-      "$ref": "common.defs.schema.json#/$defs/response_mode"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/response_mode"
     },
     "scope": {
       "type": "object",
@@ -251,13 +251,13 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
       ]
     },
     "kdd_result_id": {
-      "$ref": "common.defs.schema.json#/$defs/uuid"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
     },
     "policy_version": {
-      "$ref": "common.defs.schema.json#/$defs/semver"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/semver"
     },
     "pq_attestation": {
-      "$ref": "pq-attestation.schema.json"
+      "$ref": "urn:hyperion:schema:v0.4.0:pq-attestation"
     },
     "ml_authorized": {
       "const": false,
@@ -296,7 +296,7 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
     },
     "hash": {
       "type": "string",
-      "pattern": "^(sha256|sha384|sha512|shake256):[A-Fa-f0-9]{64,128}$"
+      "pattern": "^(?:(?:sha256|sha3-256):[A-Fa-f0-9]{64}|(?:sha384|sha3-384):[A-Fa-f0-9]{96}|(?:sha512|sha3-512):[A-Fa-f0-9]{128}|shake256:(?:[A-Fa-f0-9]{2}){32,64})$"
     },
     "confidence": {
       "type": "number",
@@ -414,22 +414,22 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
   ],
   "properties": {
     "decision_id": {
-      "$ref": "common.defs.schema.json#/$defs/uuid"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
     },
     "schema_version": {
       "const": "0.4.0"
     },
     "decided_at": {
-      "$ref": "common.defs.schema.json#/$defs/timestamp"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/timestamp"
     },
     "event": {
-      "$ref": "event.schema.json"
+      "$ref": "urn:hyperion:schema:v0.4.0:event"
     },
     "risk": {
-      "$ref": "common.defs.schema.json#/$defs/risk_score"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/risk_score"
     },
     "confidence": {
-      "$ref": "common.defs.schema.json#/$defs/confidence"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/confidence"
     },
     "model_scores": {
       "type": "array",
@@ -442,13 +442,13 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
         ],
         "properties": {
           "model_artifact_id": {
-            "$ref": "common.defs.schema.json#/$defs/uuid"
+            "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
           },
           "score": {
-            "$ref": "common.defs.schema.json#/$defs/risk_score"
+            "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/risk_score"
           },
           "confidence": {
-            "$ref": "common.defs.schema.json#/$defs/confidence"
+            "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/confidence"
           }
         }
       }
@@ -456,25 +456,25 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
     "training_lineage": {
       "type": "array",
       "items": {
-        "$ref": "common.defs.schema.json#/$defs/uuid"
+        "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
       }
     },
     "final_action": {
-      "$ref": "common.defs.schema.json#/$defs/response_mode"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/response_mode"
     },
     "action_token": {
-      "$ref": "action-token.schema.json"
+      "$ref": "urn:hyperion:schema:v0.4.0:action-token"
     },
     "kdd_result": {
-      "$ref": "kdd-result.schema.json"
+      "$ref": "urn:hyperion:schema:v0.4.0:kdd-result"
     },
     "decision_origin": {
-      "$ref": "common.defs.schema.json#/$defs/decision_origin"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/decision_origin"
     },
     "pq_attestations": {
       "type": "array",
       "items": {
-        "$ref": "pq-attestation.schema.json"
+        "$ref": "urn:hyperion:schema:v0.4.0:pq-attestation"
       }
     },
     "ledger": {
@@ -496,10 +496,10 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
           ]
         },
         "record_hash": {
-          "$ref": "common.defs.schema.json#/$defs/hash"
+          "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/hash"
         },
         "merkle_root": {
-          "$ref": "common.defs.schema.json#/$defs/hash"
+          "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/hash"
         }
       }
     },
@@ -537,16 +537,16 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
   ],
   "properties": {
     "event_id": {
-      "$ref": "common.defs.schema.json#/$defs/uuid"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
     },
     "schema_version": {
       "const": "0.4.0"
     },
     "observed_at": {
-      "$ref": "common.defs.schema.json#/$defs/timestamp"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/timestamp"
     },
     "source_type": {
-      "$ref": "common.defs.schema.json#/$defs/source_type"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/source_type"
     },
     "host": {
       "type": "object",
@@ -624,7 +624,7 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
             "type": "string"
           },
           "digest": {
-            "$ref": "common.defs.schema.json#/$defs/hash"
+            "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/hash"
           }
         }
       }
@@ -642,19 +642,19 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
     "pq_attestations": {
       "type": "array",
       "items": {
-        "$ref": "pq-attestation.schema.json"
+        "$ref": "urn:hyperion:schema:v0.4.0:pq-attestation"
       }
     },
     "model_lineage_refs": {
       "type": "array",
       "items": {
-        "$ref": "common.defs.schema.json#/$defs/uuid"
+        "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
       }
     },
     "training_lineage_refs": {
       "type": "array",
       "items": {
-        "$ref": "common.defs.schema.json#/$defs/uuid"
+        "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
       }
     }
   }
@@ -682,16 +682,16 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
   ],
   "properties": {
     "kdd_result_id": {
-      "$ref": "common.defs.schema.json#/$defs/uuid"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
     },
     "schema_version": {
       "const": "0.4.0"
     },
     "evaluated_at": {
-      "$ref": "common.defs.schema.json#/$defs/timestamp"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/timestamp"
     },
     "proposed_action": {
-      "$ref": "common.defs.schema.json#/$defs/response_mode"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/response_mode"
     },
     "tests": {
       "type": "object",
@@ -883,13 +883,13 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
   ],
   "properties": {
     "model_artifact_id": {
-      "$ref": "common.defs.schema.json#/$defs/uuid"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
     },
     "schema_version": {
       "const": "0.4.0"
     },
     "created_at": {
-      "$ref": "common.defs.schema.json#/$defs/timestamp"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/timestamp"
     },
     "model_family": {
       "type": "string",
@@ -904,13 +904,13 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
       ]
     },
     "artifact_digest": {
-      "$ref": "common.defs.schema.json#/$defs/hash"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/hash"
     },
     "training_run_id": {
-      "$ref": "common.defs.schema.json#/$defs/uuid"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
     },
     "promotion_state": {
-      "$ref": "common.defs.schema.json#/$defs/promotion_state"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/promotion_state"
     },
     "evaluation": {
       "type": "object",
@@ -922,7 +922,7 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
       ],
       "properties": {
         "dataset_digest": {
-          "$ref": "common.defs.schema.json#/$defs/hash"
+          "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/hash"
         },
         "metrics": {
           "type": "object",
@@ -939,7 +939,7 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
       }
     },
     "pq_attestation": {
-      "$ref": "pq-attestation.schema.json"
+      "$ref": "urn:hyperion:schema:v0.4.0:pq-attestation"
     },
     "authority_limit": {
       "type": "object",
@@ -986,13 +986,13 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
   ],
   "properties": {
     "override_id": {
-      "$ref": "common.defs.schema.json#/$defs/uuid"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
     },
     "schema_version": {
       "const": "0.4.0"
     },
     "requested_at": {
-      "$ref": "common.defs.schema.json#/$defs/timestamp"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/timestamp"
     },
     "operator_id": {
       "type": "string",
@@ -1036,7 +1036,7 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
       "default": false
     },
     "pq_attestation": {
-      "$ref": "pq-attestation.schema.json"
+      "$ref": "urn:hyperion:schema:v0.4.0:pq-attestation"
     }
   }
 }
@@ -1064,19 +1064,19 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
   ],
   "properties": {
     "deferral_id": {
-      "$ref": "common.defs.schema.json#/$defs/uuid"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
     },
     "schema_version": {
       "const": "0.4.0"
     },
     "created_at": {
-      "$ref": "common.defs.schema.json#/$defs/timestamp"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/timestamp"
     },
     "event_id": {
-      "$ref": "common.defs.schema.json#/$defs/uuid"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
     },
     "proposed_next_action": {
-      "$ref": "common.defs.schema.json#/$defs/response_mode"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/response_mode"
     },
     "reason": {
       "type": "string",
@@ -1094,16 +1094,16 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
       ]
     },
     "kdd_result": {
-      "$ref": "kdd-result.schema.json"
+      "$ref": "urn:hyperion:schema:v0.4.0:kdd-result"
     },
     "operator_response": {
-      "$ref": "operator-override-request.schema.json"
+      "$ref": "urn:hyperion:schema:v0.4.0:operator-override-request"
     },
     "expires_at": {
-      "$ref": "common.defs.schema.json#/$defs/timestamp"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/timestamp"
     },
     "pq_attestation": {
-      "$ref": "pq-attestation.schema.json"
+      "$ref": "urn:hyperion:schema:v0.4.0:pq-attestation"
     }
   }
 }
@@ -1132,7 +1132,7 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
   ],
   "properties": {
     "attestation_id": {
-      "$ref": "common.defs.schema.json#/$defs/uuid"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
     },
     "schema_version": {
       "const": "0.4.0"
@@ -1151,10 +1151,10 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
       ]
     },
     "subject_digest": {
-      "$ref": "common.defs.schema.json#/$defs/hash"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/hash"
     },
     "signed_at": {
-      "$ref": "common.defs.schema.json#/$defs/timestamp"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/timestamp"
     },
     "signature_algorithm": {
       "type": "string",
@@ -1224,7 +1224,7 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
   ],
   "properties": {
     "profile_id": {
-      "$ref": "common.defs.schema.json#/$defs/uuid"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
     },
     "schema_version": {
       "const": "0.4.0"
@@ -1475,7 +1475,7 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
       }
     },
     "pq_crypto": {
-      "$ref": "pq-crypto-profile.schema.json"
+      "$ref": "urn:hyperion:schema:v0.4.0:pq-crypto-profile"
     },
     "training": {
       "type": "object",
@@ -1524,16 +1524,16 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
   ],
   "properties": {
     "training_run_id": {
-      "$ref": "common.defs.schema.json#/$defs/uuid"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
     },
     "schema_version": {
       "const": "0.4.0"
     },
     "started_at": {
-      "$ref": "common.defs.schema.json#/$defs/timestamp"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/timestamp"
     },
     "ended_at": {
-      "$ref": "common.defs.schema.json#/$defs/timestamp"
+      "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/timestamp"
     },
     "mode": {
       "type": "string",
@@ -1583,14 +1583,14 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
         "dataset_digests": {
           "type": "array",
           "items": {
-            "$ref": "common.defs.schema.json#/$defs/hash"
+            "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/hash"
           }
         },
         "policy_version": {
-          "$ref": "common.defs.schema.json#/$defs/semver"
+          "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/semver"
         },
         "schema_bundle_digest": {
-          "$ref": "common.defs.schema.json#/$defs/hash"
+          "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/hash"
         }
       }
     },
@@ -1600,11 +1600,11 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
         "candidate_model_ids": {
           "type": "array",
           "items": {
-            "$ref": "common.defs.schema.json#/$defs/uuid"
+            "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/uuid"
           }
         },
         "report_digest": {
-          "$ref": "common.defs.schema.json#/$defs/hash"
+          "$ref": "urn:hyperion:schema:v0.4.0:common.defs#/$defs/hash"
         }
       }
     },
@@ -1663,7 +1663,7 @@ Hyperion can benefit from recursive training, counterfactual replay, adversarial
       }
     },
     "pq_attestation": {
-      "$ref": "pq-attestation.schema.json"
+      "$ref": "urn:hyperion:schema:v0.4.0:pq-attestation"
     }
   }
 }
