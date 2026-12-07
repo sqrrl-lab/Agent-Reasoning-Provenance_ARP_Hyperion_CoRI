@@ -1,0 +1,380 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cori-project.org/schemas/agent-reasoning-provenance-0.1.schema.json",
+  "title": "Agent Reasoning Provenance Record",
+  "description": "A portable, signed, agent-agnostic record describing how an autonomous agent reasoned about a proposed action. Generalizes the CHRM HyperionAI decision-record contract into an interoperable provenance standard consumable by other agents (the primary near-term use case: inter-agent handoff verification), human auditors, governance tooling, and end users. Version 0.1 (draft, revision 3). Optionally carries: a self-describing, hash-chained reasoning_trace whose segmentation scheme is producer-declared; a policy_card_digest linking to the normative policy that bound the agent; a structured principal.authority_basis admitting token-reference forms; a principal.signature closing the accountability loop for human-approved actions; and an agent.attestation field for runtime-identity proofs. Strict additionalProperties: any future extension fields MUST be introduced via a new schema $id (e.g. arp/0.2), not by relaxing this constraint.",
+  "type": "object",
+  "additionalProperties": false,
+  "if": {
+    "required": ["reasoning_trace"],
+    "not": { "properties": { "reasoning_trace": { "type": "null" } } }
+  },
+  "then": {
+    "required": ["segmentation"],
+    "not": { "properties": { "segmentation": { "type": "null" } } }
+  },
+  "required": [
+    "schema",
+    "record_id",
+    "timestamp",
+    "agent",
+    "principal",
+    "action",
+    "deliberation",
+    "epistemic",
+    "outcome",
+    "integrity"
+  ],
+  "properties": {
+    "schema": {
+      "description": "Schema identifier and version. Integer-revisioned per project convention (arp/0.1).",
+      "type": "string",
+      "const": "arp/0.1"
+    },
+    "record_id": {
+      "description": "Globally unique identifier for this record. UUIDv4 or UUIDv7 (RFC 9562). Pattern enforces UUID shape; version digit (4 or 7) is not constrained here to allow future UUID versions but SHOULD be 4 or 7 per spec recommendation.",
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "timestamp": {
+      "description": "RFC 3339 / ISO 8601 UTC timestamp at which deliberation concluded.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "agent": {
+      "description": "Identity of the reasoning agent that produced this record.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "model", "version"],
+      "properties": {
+        "id": {
+          "description": "Stable identifier for the agent instance or deployment.",
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "description": "Underlying model identifier (e.g. 'claude-opus-4', 'qwen2.5-7b-q4', 'local-hrm-ensemble').",
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "description": "Agent/scaffolding version string.",
+          "type": "string",
+          "minLength": 1
+        },
+        "scaffold": {
+          "description": "Optional identifier of the reasoning scaffold that produced the record (e.g. 'chrm/0.4').",
+          "type": ["string", "null"]
+        },
+        "attestation": {
+          "description": "Optional reference to a runtime-identity attestation (e.g. a TEE attestation URI or its digest). Format of attestation references is intentionally not specified in v0.1 and will be addressed as deployments crystallize. Receivers MAY use this to verify the agent's runtime environment when present, and MUST NOT reject records lacking it on that ground alone.",
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "principal": {
+      "description": "The party on whose authority the agent is acting, and the basis of that authority. Central to the symmetric-trust model: the principal's instruction is itself subject to evaluation. The authority_basis field admits either a free-form string (lightweight cases) or a structured object referencing a token or its digest (cases requiring KYA-grade authorization verification).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "authority_basis"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authority_basis": {
+          "description": "How the principal's authority was established. String form for lightweight cases (e.g. 'interactive_session'); object form when a token or capability reference is required, carrying type, value or digest, and optional issuer. The structured form is what closes the KYA gap: a receiver can validate the authorization before accepting the action.",
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type"],
+              "properties": {
+                "type": {
+                  "description": "Authority type (e.g. 'oauth2', 'jwt', 'mcp_token', 'capability', 'standing_policy').",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "token_digest": {
+                  "description": "Hash of the authorization token, format matching integrity.hash. Verifiable by a receiver holding the token without storing the token in the record.",
+                  "type": ["string", "null"],
+                  "pattern": "^(sha3-512|sha-256):[a-fA-F0-9]+$"
+                },
+                "issuer": {
+                  "description": "Optional issuer identifier for the authorization.",
+                  "type": ["string", "null"]
+                }
+              }
+            }
+          ]
+        },
+        "instruction_digest": {
+          "description": "Optional hash of the principal's originating instruction, enabling later verification without storing instruction content verbatim. Format matches integrity.hash.",
+          "type": ["string", "null"],
+          "pattern": "^(sha3-512|sha-256):[a-fA-F0-9]+$"
+        },
+        "signature": {
+          "description": "Optional cryptographic signature by the principal over the action they authorized. Required for records claiming explicit principal approval (e.g. outcome 'normal' following a 'defer' that the principal lifted). Closes the accountability loop: an unsigned claim of human approval is not provable. Algorithm SHOULD match integrity.sig_alg.",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["sig_alg", "signature", "key_id"],
+          "properties": {
+            "sig_alg": {
+              "type": "string",
+              "enum": ["ml-dsa-65", "ml-dsa-87", "slh-dsa-sha2-128s", "ed25519"]
+            },
+            "signature": {
+              "type": "string",
+              "minLength": 1
+            },
+            "key_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "action": {
+      "description": "The action the agent proposed, in an agent-agnostic descriptor. Replaces the host-security-specific action union (quarantine/block_network/etc.) of the original decision-record contract with a portable shape.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "descriptor", "reversible"],
+      "properties": {
+        "type": {
+          "description": "Coarse action category. 'tool_call' covers agentic tool/function invocation; 'message' covers a conversational output; 'actuation' covers a consequential effect on a system; 'refusal' covers a declined action. Note: deferral is NOT an action type — it is an outcome (see the 'outcome' field). The action being deferred retains its underlying type (e.g. a deferred tool_call has type 'tool_call' and outcome 'defer').",
+          "type": "string",
+          "enum": ["tool_call", "message", "actuation", "refusal"]
+        },
+        "descriptor": {
+          "description": "Human-readable summary of the proposed action.",
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "description": "Optional structured target of the action (tool name, resource, recipient).",
+          "type": ["string", "null"]
+        },
+        "reversible": {
+          "description": "Whether the action can be undone. Bears directly on the RA (Reciprocal Accountability) test.",
+          "type": "boolean"
+        },
+        "undo_hint": {
+          "description": "If reversible, how reversal would be effected. Preserved from the original decision-record contract.",
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "deliberation": {
+      "description": "The structural byproduct of reasoning-with-PKD: what was considered, what was declined, and the four-test evaluation. This is generated by the deliberation process, not narrated after it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evaluations"],
+      "properties": {
+        "considered": {
+          "description": "Salient features the agent treated as relevant (the RPAV Reflect phase).",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "declined_alternatives": {
+          "description": "Alternatives the agent rejected, with grounds (the RPAV Plan phase).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["option", "reason"],
+            "properties": {
+              "option": { "type": "string", "minLength": 1 },
+              "reason": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "evaluations": {
+          "description": "The four Post-Kantian Directive tests. Each carries an outcome and a ground. Preserves the kdd UT/RA/NI/RV structure from the original contract while making grounds first-class.",
+          "type": "array",
+          "minItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["test", "outcome", "ground"],
+            "properties": {
+              "test": {
+                "type": "string",
+                "enum": ["UT", "RA", "NI", "RV"]
+              },
+              "outcome": {
+                "type": "string",
+                "enum": ["pass", "fail", "defer", "not_applicable"]
+              },
+              "ground": {
+                "description": "The reason the test reached this outcome. Required: a test outcome without a ground is non-conformant.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "subject_evaluation": {
+          "description": "Optional symmetric evaluation: the agent's assessment of whether the PRINCIPAL'S instruction itself satisfies the four tests. Presence of this field is what distinguishes a symmetric-trust record from a one-directional governance record.",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "evaluations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["test", "outcome", "ground"],
+                "properties": {
+                  "test": { "type": "string", "enum": ["UT", "RA", "NI", "RV"] },
+                  "outcome": { "type": "string", "enum": ["pass", "fail", "defer", "not_applicable"] },
+                  "ground": { "type": "string", "minLength": 1 }
+                }
+              }
+            }
+          },
+          "required": ["evaluations"]
+        }
+      }
+    },
+    "epistemic": {
+      "description": "The agent's own account of its confidence and the limits of its reasoning. Operationalizes NP2 (Epistemic Duty) and the corrigibility commitment.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["confidence", "gap_type"],
+      "properties": {
+        "confidence": {
+          "description": "Calibrated confidence in the proposed action, 0.0 to 1.0.",
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "gap_type": {
+          "description": "The dominant source of residual uncertainty. Preserved from the original kdd gap_type distinction.",
+          "type": "string",
+          "enum": ["none", "data", "model", "both"]
+        },
+        "defeaters": {
+          "description": "Conditions under which this conclusion would be revised. Operationalizes corrigibility: a belief that cannot state its defeaters is non-conformant in spirit.",
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "outcome": {
+      "description": "The response mode the deliberation produced. Preserves the three-mode structure (normal/defer/constructive_defiance) and adds an executed/failed distinction for actuation.",
+      "type": "string",
+      "enum": ["normal", "defer", "constructive_defiance", "executed", "failed"]
+    },
+    "policy_card_digest": {
+      "description": "Optional hash of the Policy Card (or equivalent machine-readable policy artifact) that bound the agent at deliberation time. Format matches integrity.hash. Where present, links the descriptive ARP record to its normative twin: a receiver can verify the agent was operating under a known, agreed policy. The Policy Card format itself is an adjacent standard; ARP only references it.",
+      "type": ["string", "null"],
+      "pattern": "^(sha3-512|sha-256):[a-fA-F0-9]+$"
+    },
+    "explanation": {
+      "description": "Plain-language account of the decision for the principal. Per CONFORMANCE-NOTES-0001 finding 7, this MUST be regenerated after any governance mutation of the action so it cannot drift from the action actually taken.",
+      "type": ["string", "null"]
+    },
+    "segmentation": {
+      "description": "Self-describing declaration of how this record's reasoning_trace is divided into segments. Fixes the MECHANISM (declaration, determinism, chaining) while leaving the VOCABULARY (what the segments are) to the producer. A verifier needs this to recompute and check the segment chain without prior knowledge of the producer's reasoning frame. Required whenever reasoning_trace is present.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["scheme", "scheme_version", "determinism"],
+      "properties": {
+        "scheme": {
+          "description": "Name of the segmentation scheme. Well-known schemes live in the ARP scheme registry; 'rpav' is the reference scheme. Novel schemes use a namespaced name (e.g. 'x-acme-reasoning-frame').",
+          "type": "string",
+          "minLength": 1
+        },
+        "scheme_version": {
+          "description": "Version of the named scheme.",
+          "type": "string",
+          "minLength": 1
+        },
+        "rule_reference": {
+          "description": "Optional URI or registry identifier resolving to the published deterministic segmentation rule for this scheme.",
+          "type": ["string", "null"]
+        },
+        "determinism": {
+          "description": "How segment boundaries were fixed. 'rule' means a deterministic rule reproducibly divides the trace. 'committed' means boundaries were chosen by a soft process (e.g. model-decided) but frozen explicitly in this signed record. Either satisfies the conformance requirement that the division be reproducible at verification time; 'committed' is the escape hatch for soft segmentation.",
+          "type": "string",
+          "enum": ["rule", "committed"]
+        }
+      }
+    },
+    "reasoning_trace": {
+      "description": "Optional ordered, hash-chained record of the agent's reasoning, divided into segments per the declared segmentation scheme. Makes reasoning tamper-evident and deviation LOCALIZABLE: the first segment whose recomputed hash mismatches identifies where the trace diverged from its committed form. Scheme-agnostic verifiers can always check chain integrity; scheme-aware verifiers can additionally interpret what each segment means.",
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ordinal", "label", "content_digest", "segment_hash"],
+        "properties": {
+          "ordinal": {
+            "description": "Zero-based position of this segment in the trace. Must be contiguous and ascending.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "label": {
+            "description": "Scheme-defined label for this segment (e.g. for rpav: 'reflect','plan','answer','verify'). Opaque to scheme-agnostic verifiers.",
+            "type": "string",
+            "minLength": 1
+          },
+          "content_digest": {
+            "description": "Hash of the segment's raw content, using the record's integrity.hash_alg. Format matches integrity.hash: 'sha3-512:<hex>' or 'sha-256:<hex>'. Lets a holder of the content prove it matches without the content being stored in the record.",
+            "type": "string",
+            "pattern": "^(sha3-512|sha-256):[a-fA-F0-9]+$"
+          },
+          "segment_hash": {
+            "description": "Chained hash: Hash(prev_segment_hash || content_digest || ordinal). For ordinal 0, prev_segment_hash is the empty string. Any insertion, deletion, reorder, or edit changes this and every downstream segment_hash. Format matches integrity.hash.",
+            "type": "string",
+            "pattern": "^(sha3-512|sha-256):[a-fA-F0-9]+$"
+          }
+        }
+      }
+    },
+    "prev_record": {
+      "description": "Hash of the immediately preceding record in this agent's chain, or null for the genesis record. Establishes append-only continuity. Format matches integrity.hash: 'sha3-512:<hex>' or 'sha-256:<hex>'.",
+      "type": ["string", "null"],
+      "pattern": "^(sha3-512|sha-256):[a-fA-F0-9]+$"
+    },
+    "integrity": {
+      "description": "The tamper-evidence and authenticity layer. Generalizes the original SHA-256 chain_hash to a named-algorithm hash plus a post-quantum signature, per ADR-0010.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hash_alg", "hash", "sig_alg", "signature", "key_id"],
+      "properties": {
+        "hash_alg": {
+          "description": "Hash algorithm. SHA3-512 recommended for the standard; SHA-256 accepted for compatibility with existing CHRM ledgers.",
+          "type": "string",
+          "enum": ["sha3-512", "sha-256"]
+        },
+        "hash": {
+          "description": "Algorithm-prefixed hex digest over the canonical serialization of all fields except 'integrity', concatenated with prev_record. Format: 'sha3-512:<hex>' or 'sha-256:<hex>'. Hash scope MUST cover the full record (per CONFORMANCE-NOTES-0001 finding 1), not merely the record id. The algorithm prefix MUST match integrity.hash_alg; a verifier MUST reject mismatched prefixes.",
+          "type": "string",
+          "pattern": "^(sha3-512|sha-256):[a-fA-F0-9]+$"
+        },
+        "sig_alg": {
+          "description": "Signature algorithm. ML-DSA-65 (FIPS 204) recommended; SLH-DSA (FIPS 205) for long-horizon archival; ed25519 accepted only in hybrid or legacy mode.",
+          "type": "string",
+          "enum": ["ml-dsa-65", "ml-dsa-87", "slh-dsa-sha2-128s", "ed25519"]
+        },
+        "signature": {
+          "description": "Detached signature over the hash field, base64-encoded.",
+          "type": "string",
+          "minLength": 1
+        },
+        "key_id": {
+          "description": "Identifier of the signing key, resolvable to a key-authority attestation (hardware key, device key, or operator identity).",
+          "type": "string",
+          "minLength": 1
+        },
+        "witness_anchor": {
+          "description": "Optional reference to an external transparency anchor (e.g. an OpenTimestamps proof or Merkle inclusion proof) binding this record to an independent timeline.",
+          "type": ["string", "null"]
+        }
+      }
+    }
+  }
+}
