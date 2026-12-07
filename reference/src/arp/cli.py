@@ -9,12 +9,18 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import json
+import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
+from filelock import FileLock
+
 from .crypto import generate_keypair
+from .errors import ArpError
+from .jsonio import loads
 from .keys import FileKeyDirectory, KeyAuthorityRecord
 from .ledger import Ledger
 from .policy import TrustPolicy
@@ -28,37 +34,45 @@ def _cmd_keygen(args) -> int:
         sig_alg=args.alg,
         public_key=kp.public_key,
         agent_id=args.agent_id,
-        authorized_from=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        authorized_from=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         authorized_until=None,
     )
-    if Path(args.out).exists():
-        directory = FileKeyDirectory(args.out)
-        records = list(directory._by_id.values()) + [record]
-    else:
-        records = [record]
-    FileKeyDirectory.create(args.out, records)
-    # The secret key is written to a sibling file with restrictive handling;
-    # in production this lives in a TPM/HSM and never on disk beside the
-    # public directory.
-    import base64
-
-    secret_path = Path(args.out).with_suffix(".secret.json")
-    secret_path.write_text(
-        json.dumps(
-            {"key_id": args.key_id, "sig_alg": args.alg,
-             "secret_key_b64": base64.b64encode(kp.secret_key).decode("ascii")},
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
+    public_path = Path(args.out)
+    secret_path = Path(args.secret_out) if args.secret_out else public_path.with_suffix(".secret.json")
+    if public_path.resolve() == secret_path.resolve():
+        raise ValueError("public and secret outputs must be separate files")
+    with FileLock(str(public_path) + ".lock"):
+        records = FileKeyDirectory(public_path).records() if public_path.exists() else []
+        if any(r.key_id == record.key_id for r in records):
+            raise ValueError("key identifier already exists")
+        # Exclusive creation preserves existing secrets, even across processes.
+        fd = os.open(secret_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                json.dump({"key_id": args.key_id, "sig_alg": args.alg,
+                           "secret_key_b64": base64.b64encode(kp.secret_key).decode("ascii")},
+                          stream, indent=2)
+                stream.flush()
+                os.fsync(stream.fileno())
+        except BaseException:
+            secret_path.unlink(missing_ok=True)
+            raise
+        # Publish the directory only after the secret is safely created.
+        # Keep the secret recoverable on ambiguous filesystem errors.
+        try:
+            FileKeyDirectory.create(public_path, [*records, record])
+        except OSError as exc:
+            raise OSError(f"check public directory; generated key is saved at {secret_path}") from exc
     print(f"wrote public key directory: {args.out}")
     print(f"wrote secret key (dev only): {secret_path}")
     return 0
 
 
 def _cmd_verify(args) -> int:
-    record = json.loads(Path(args.record).read_text(encoding="utf-8"))
+    record = loads(Path(args.record).read_text(encoding="utf-8"))
     directory = FileKeyDirectory(args.keys)
+    if args.chain and not Path(args.chain).is_file():
+        raise ValueError("specified chain file does not exist")
     chain = Ledger(args.chain) if args.chain else None
     verifier = Verifier(directory, chain=chain)
     result = verifier.verify(record)
@@ -86,6 +100,7 @@ def main(argv=None) -> int:
     p_keygen.add_argument("--key-id", required=True)
     p_keygen.add_argument("--agent-id", required=True)
     p_keygen.add_argument("--out", required=True, help="public key directory (JSON)")
+    p_keygen.add_argument("--secret-out", help="new private key file (default: sibling .secret.json)")
     p_keygen.set_defaults(func=_cmd_keygen)
 
     p_verify = sub.add_parser("verify", help="verify an ARP record (Tier 1, optional Tier 2)")
@@ -99,7 +114,11 @@ def main(argv=None) -> int:
     p_demo.set_defaults(func=lambda args: _cmd_demo())
 
     args = parser.parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except (ArpError, OSError, ValueError, KeyError, TypeError, RecursionError) as exc:
+        print(f"arp: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":  # pragma: no cover

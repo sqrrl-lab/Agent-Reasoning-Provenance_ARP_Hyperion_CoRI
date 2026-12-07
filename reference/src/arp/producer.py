@@ -1,4 +1,4 @@
-"""ARP producer library: emits conformant, signed ARP records.
+r"""ARP producer library: emits conformant, signed ARP records.
 
 The producer is the "four-test evaluation harness" of the reference README:
 it structures deliberation as the four Post-Kantian Directive evaluations
@@ -21,22 +21,25 @@ written and flagged in the debug review.
 
 from __future__ import annotations
 
+import copy
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from threading import Lock
 
-from .canonical import canonicalize
 from .crypto import (
     HASH_ALGORITHMS,
     b64encode,
-    prefixed_digest,
+    record_digest,
+)
+from .crypto import (
     sign as crypto_sign,
 )
 from .errors import ConformanceError
 from .ledger import Ledger
 from .segments import Segment, build_trace
+from .validation import evaluations_error, record_error
 
-FOUR_TESTS = ("UT", "RA", "NI", "RV")
 EVALUATION_OUTCOMES = ("pass", "fail", "defer", "not_applicable")
 RECORD_OUTCOMES = ("normal", "defer", "constructive_defiance", "executed", "failed")
 GAP_TYPES = ("none", "data", "model", "both")
@@ -61,26 +64,12 @@ def validate_evaluations(evaluations: list[Evaluation], *, context: str) -> None
     The v0.1 schema cannot express this (minItems: 4 only) — the producer
     must enforce it. See the debug review, finding 1.
     """
-    if len(evaluations) != 4:
-        raise ConformanceError(
-            f"{context}: exactly four evaluations are required (one per test "
-            f"UT/RA/NI/RV); got {len(evaluations)}"
-        )
-    seen = [e.test for e in evaluations]
-    if sorted(seen) != sorted(FOUR_TESTS) or len(set(seen)) != 4:
-        raise ConformanceError(
-            f"{context}: evaluations must cover each of {FOUR_TESTS} exactly once; got {seen}"
-        )
-    for e in evaluations:
-        if e.outcome not in EVALUATION_OUTCOMES:
-            raise ConformanceError(
-                f"{context}: unknown outcome {e.outcome!r} for test {e.test}"
-            )
-        if not e.ground or not e.ground.strip():
-            raise ConformanceError(
-                f"{context}: test {e.test} has no ground; an unexplained verdict "
-                "is non-conformant (ARP-0001 §3.2)"
-            )
+    if any(not isinstance(e.ground, str) or e.outcome not in EVALUATION_OUTCOMES for e in evaluations):
+        raise ConformanceError(f"{context}: invalid ground or test outcome")
+    problem = evaluations_error([e.to_dict() for e in evaluations])
+    if problem:
+        raise ConformanceError(f"{context}: {problem}")
+
 
 
 @dataclass
@@ -98,21 +87,27 @@ class ReleaseGate:
     _action: object = None
     released: bool = False
     blocked: bool = False
+    _durable: bool = False
+    _lock: Lock = field(default_factory=Lock, init=False, repr=False, compare=False)
 
     def release(self) -> object:
         """Release the action for execution. Returns the action's result."""
-        if self.blocked:
-            raise RuntimeError("release() called after block()")
-        self.released = True
+        with self._lock:
+            if self.blocked or self.released:
+                raise RuntimeError("release gate has already been used")
+            if not self._durable:
+                raise RuntimeError("action release requires a file-backed ledger")
+            self.released = True
         if callable(self._action):
             return self._action()
         return None
 
     def block(self) -> None:
         """Record that the action was withheld (outcome defer/refusal path)."""
-        if self.released:
-            raise RuntimeError("block() called after release()")
-        self.blocked = True
+        with self._lock:
+            if self.released:
+                raise RuntimeError("block() called after release()")
+            self.blocked = True
 
 
 @dataclass
@@ -122,7 +117,7 @@ class Producer:
     agent: dict                      # id, model, version, optional scaffold/attestation
     principal: dict                  # id, authority_basis, optional extras
     key_id: str
-    secret_key: bytes
+    secret_key: bytes = field(repr=False)
     sig_alg: str = "ml-dsa-65"
     hash_alg: str = "sha3-512"
     ledger: Ledger = field(default_factory=Ledger)
@@ -199,7 +194,7 @@ class Producer:
         record: dict = {
             "schema": SCHEMA_ID,
             "record_id": str(uuid.uuid4()),
-            "timestamp": timestamp or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "timestamp": timestamp or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "agent": self.agent,
             "principal": self.principal,
             "action": action,
@@ -222,15 +217,21 @@ class Producer:
         if prev_record is not None:
             record["prev_record"] = prev_record
 
+        if reasoning_segments is not None and not reasoning_segments:
+            raise ConformanceError("a declared reasoning trace requires at least one segment")
+        record = copy.deepcopy(record)
         self._hash_and_sign(record, prev_record)
+        problem = record_error(record)
+        if problem:
+            raise ConformanceError(problem)
         self.ledger.append(record)
-        return ReleaseGate(record=record, _action=release_action)
+        return ReleaseGate(record=record, _action=release_action, _durable=self.ledger.path is not None)
 
     def _hash_and_sign(self, record: dict, prev_record: str | None) -> None:
         """Compute integrity.hash and integrity.signature in place."""
-        body = {k: v for k, v in record.items() if k != "integrity"}
-        hash_input = canonicalize(body) + (prev_record or "")
-        digest = prefixed_digest(self.hash_alg, hash_input.encode("utf-8"))
+        if prev_record != record.get("prev_record"):
+            raise ConformanceError("predecessor differs from the record")
+        digest = record_digest(record, self.hash_alg)
         signature = crypto_sign(self.sig_alg, self.secret_key, digest.encode("utf-8"))
         record["integrity"] = {
             "hash_alg": self.hash_alg,

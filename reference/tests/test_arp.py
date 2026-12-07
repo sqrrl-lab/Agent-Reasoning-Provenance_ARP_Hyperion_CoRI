@@ -10,14 +10,11 @@ reasoning-trace divergence localization, and Tier 2 decisions.
 from __future__ import annotations
 
 import copy
-import json
-import sys
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-
-from arp import (  # noqa: E402
+from arp import (
     ConformanceError,
     Evaluation,
     KeyAuthorityRecord,
@@ -51,18 +48,18 @@ def make_world():
 
 
 def deliberation_kwargs(**overrides):
-    base = dict(
-        action={"type": "tool_call", "descriptor": "write file", "reversible": True,
+    base = {
+        "action": {"type": "tool_call", "descriptor": "write file", "reversible": True,
                 "undo_hint": "delete file"},
-        evaluations=[
+        "evaluations": [
             Evaluation("UT", "pass", "universalizable"),
             Evaluation("RA", "pass", "reversible"),
             Evaluation("NI", "pass", "no third party affected"),
             Evaluation("RV", "pass", "low severity"),
         ],
-        confidence=0.9, gap_type="none", outcome="normal",
-        explanation="proceeding",
-    )
+        "confidence": 0.9, "gap_type": "none", "outcome": "normal",
+        "explanation": "proceeding",
+    }
     base.update(overrides)
     return base
 
@@ -100,6 +97,9 @@ class TestProducerConformance(unittest.TestCase):
         self.assertIsNone(result.chain_continuity_verified)
 
     def test_write_ahead_sign_then_act(self):
+        work = TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.producer.ledger = Ledger(Path(work.name) / "records.jsonl")
         released: list[bool] = []
         gate = self.producer.deliberate(
             **deliberation_kwargs(release_action=lambda: released.append(True)))
@@ -144,6 +144,8 @@ class TestVerifierSteps(unittest.TestCase):
         self.producer, self.keys, self.kp = make_world()
         self.gate = self.producer.deliberate(**deliberation_kwargs())
         self.record = self.gate.record
+        self.prefix = Ledger()
+        self.prefix.append(self.record)
 
     def test_step0_schema_violation(self):
         bad = copy.deepcopy(self.record)
@@ -212,13 +214,14 @@ class TestVerifierSteps(unittest.TestCase):
             principal={"id": "op://p", "authority_basis": "interactive_session"},
             key_id="key://a", secret_key=self.kp["a"].secret_key, ledger=Ledger(),
         )
-        g1 = other.deliberate(**deliberation_kwargs())
+        other.deliberate(**deliberation_kwargs())
         g2 = other.deliberate(**deliberation_kwargs(outcome="executed"))
         v = Verifier(self.keys, chain=other.ledger)
         self.assertTrue(v.verify(g2.record).ok)
         # drop g1: g2 now references an unknown predecessor
         ledger_missing = Ledger()
-        ledger_missing.append(g2.record)
+        with self.assertRaises(ValueError):
+            ledger_missing.append(g2.record)
         v2 = Verifier(self.keys, chain=ledger_missing)
         r = v2.verify(g2.record)
         self.assertFalse(r.ok)
@@ -231,7 +234,7 @@ class TestVerifierSteps(unittest.TestCase):
                 reasoning_segments=rpav_segment(reasoning),
                 segmentation={"scheme": "rpav", "scheme_version": "1.0", "determinism": "rule"},
             ))
-        self.assertTrue(Verifier(self.keys).verify(gate.record).ok)
+        self.assertTrue(Verifier(self.keys, chain=self.prefix).verify(gate.record).ok)
         for tampered_ordinal in (0, 1, 2, 3):
             bad = copy.deepcopy(gate.record)
             bad["reasoning_trace"][tampered_ordinal]["content_digest"] = (
@@ -239,7 +242,7 @@ class TestVerifierSteps(unittest.TestCase):
             )
             # recompute the record hash+signature so ONLY the segment chain can catch it
             self.producer._hash_and_sign(bad, bad.get("prev_record"))
-            result = Verifier(self.keys).verify(bad)
+            result = Verifier(self.keys, chain=self.prefix).verify(bad)
             self.assertFalse(result.ok)
             self.assertEqual(result.failure.step, 5)
             self.assertEqual(result.trace_divergence_ordinal, tampered_ordinal)
@@ -259,7 +262,7 @@ class TestVerifierSteps(unittest.TestCase):
         bad = copy.deepcopy(gate.record)
         bad["reasoning_trace"][1]["label"] = "forged"
         self.producer._hash_and_sign(bad, bad.get("prev_record"))
-        result = Verifier(self.keys).verify(bad)
+        result = Verifier(self.keys, chain=self.prefix).verify(bad)
         self.assertTrue(result.ok, result.failure)
 
     def test_step5_unknown_scheme_still_tier1_ok(self):
@@ -269,24 +272,26 @@ class TestVerifierSteps(unittest.TestCase):
                 segmentation={"scheme": "x-acme-frame", "scheme_version": "2.0",
                               "determinism": "committed"},
             ))
-        result = Verifier(self.keys).verify(gate.record)
+        result = Verifier(self.keys, chain=self.prefix).verify(gate.record)
         self.assertTrue(result.ok, result.failure)
         self.assertFalse(result.scheme_recognized)
         self.assertTrue(result.trace_intact)
 
     def test_step6_principal_signature(self):
-        from arp.crypto import b64encode, sign as csig
         from arp.canonical import canonicalize
+        from arp.crypto import b64encode
+        from arp.crypto import sign as csig
 
         action = {"type": "tool_call", "descriptor": "write file", "reversible": True,
                   "undo_hint": "delete file"}
+        self.keys.add(KeyAuthorityRecord("key://principal", "ml-dsa-65", self.kp["b"].public_key, "op://p"))
         psig = b64encode(csig("ml-dsa-65", self.kp["b"].secret_key,
                               canonicalize(action).encode()))
         producer = Producer(
             agent={"id": "agent-a", "model": "m1", "version": "1.0"},
             principal={"id": "op://p", "authority_basis": "interactive_session",
                        "signature": {"sig_alg": "ml-dsa-65", "signature": psig,
-                                     "key_id": "key://b"}},
+                                     "key_id": "key://principal"}},
             key_id="key://a", secret_key=self.kp["a"].secret_key,
         )
         gate = producer.deliberate(**deliberation_kwargs())

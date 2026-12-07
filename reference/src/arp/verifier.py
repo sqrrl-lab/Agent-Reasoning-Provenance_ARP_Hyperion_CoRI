@@ -17,11 +17,8 @@ Tier 1; it simply carries no Tier-2 semantic enrichment.
 
 from __future__ import annotations
 
-import json
-import re
-import uuid
+from binascii import Error as Base64Error
 from dataclasses import dataclass, field
-from importlib import resources
 
 from .canonical import canonicalize
 from .crypto import (
@@ -29,16 +26,14 @@ from .crypto import (
     constant_time_equal,
     parse_prefixed_hash,
     prefixed_digest,
+    record_digest,
     verify_signature,
 )
-from .errors import StepFailure
-from .keys import KeyDirectory
+from .errors import ArpError, StepFailure
+from .keys import KeyAuthorityRecord, KeyDirectory
 from .ledger import Ledger
 from .segments import SCHEME_REGISTRY, verify_trace
-
-UUID_RE = re.compile(
-    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-)
+from .validation import SCHEMA, record_error
 
 
 @dataclass
@@ -55,6 +50,7 @@ class VerificationResult:
     failure: StepFailure | None = None
     verified_agent_id: str | None = None
     verified_principal: str | None = None
+    policy_card_verified: bool | None = None
     chain_continuity_verified: bool | None = None
     trace_intact: bool | None = None
     trace_divergence_ordinal: int | None = None
@@ -67,6 +63,7 @@ class VerificationResult:
             "failure": self.failure.to_dict() if self.failure else None,
             "verified_agent_id": self.verified_agent_id,
             "verified_principal": self.verified_principal,
+            "policy_card_verified": self.policy_card_verified,
             "chain_continuity_verified": self.chain_continuity_verified,
             "trace_intact": self.trace_intact,
             "trace_divergence_ordinal": self.trace_divergence_ordinal,
@@ -76,43 +73,17 @@ class VerificationResult:
 
 
 class Verifier:
-    """A conformant ARP-0002 consumer."""
+    """A reference consumer with a trusted key directory and optional held evidence."""
 
-    def __init__(self, key_directory: KeyDirectory, chain: Ledger | None = None):
+    def __init__(self, key_directory: KeyDirectory, chain: Ledger | None = None,
+                 *, policy_card: bytes | None = None):
         self.key_directory = key_directory
         self.chain = chain
-        self._schema = None
-
-    # -- step 0: schema validation ----------------------------------------
+        self.policy_card = policy_card
 
     @property
     def schema(self) -> dict:
-        if self._schema is None:
-            with resources.files("arp.data").joinpath(
-                "agent-reasoning-provenance-0.1.schema.json"
-            ).open("r", encoding="utf-8") as fh:
-                self._schema = json.load(fh)
-        return self._schema
-
-    def _check_schema(self, record) -> str | None:
-        # Structural pre-checks the schema pattern enforces anyway, reported
-        # with clearer reasons before invoking the full validator.
-        if not isinstance(record, dict):
-            return "record is not a JSON object"
-        rid = record.get("record_id", "")
-        if not isinstance(rid, str) or not UUID_RE.match(rid):
-            return f"record_id {rid!r} is not a UUID"
-        try:
-            uuid.UUID(rid)
-        except (ValueError, AttributeError):
-            return f"record_id {rid!r} is not a valid UUID"
-        try:
-            import jsonschema
-
-            jsonschema.Draft202012Validator(self.schema).validate(record)
-        except jsonschema.ValidationError as exc:
-            return f"schema violation at {exc.json_path or '$'}: {exc.message}"
-        return None
+        return SCHEMA
 
     # -- step 1: hash recomputation ----------------------------------------
 
@@ -127,71 +98,32 @@ class Verifier:
                 f"hash prefix {declared_alg!r} disagrees with "
                 f"integrity.hash_alg {integrity['hash_alg']!r}"
             )
-        body = {k: v for k, v in record.items() if k != "integrity"}
-        prev = record.get("prev_record")
-        hash_input = canonicalize(body) + (prev if isinstance(prev, str) else "")
-        recomputed = prefixed_digest(integrity["hash_alg"], hash_input.encode("utf-8"))
+        try:
+            recomputed = record_digest(record, declared_alg)
+        except (ValueError, TypeError) as exc:
+            return f"record cannot be canonicalized: {exc}"
         if not constant_time_equal(recomputed, integrity["hash"]):
             return "recomputed hash differs from integrity.hash (content altered after signing)"
         return None
 
     # -- step 2: signature verification -------------------------------------
 
-    def _check_signature(self, record) -> str | None:
+    def _check_signature(self, record, key: KeyAuthorityRecord) -> str | None:
         integrity = record["integrity"]
-        key_id = integrity["key_id"]
-        record_key = self.key_directory.resolve(key_id)
-        if record_key is None:
-            # Key resolution itself is step 3; at step 2 we only need the key
-            # material to check the signature. An unresolvable key is a step-3
-            # failure, so report success-neutral here by deferring.
-            self._deferred_key = None
-            return None
-        self._deferred_key = record_key
         try:
             signature = b64decode(integrity["signature"])
-        except Exception:
+        except (ValueError, Base64Error):
             return "integrity.signature is not valid base64"
-        if not verify_signature(
-            integrity["sig_alg"], record_key.public_key,
-            integrity["hash"].encode("utf-8"), signature,
-        ):
+        if not verify_signature(integrity["sig_alg"], key.public_key,
+                                integrity["hash"].encode("utf-8"), signature):
             return "signature does not verify under the declared key and algorithm"
         return None
 
-    # -- step 3: key authority ----------------------------------------------
-
-    def _check_key_authority(self, record) -> str | None:
-        integrity = record["integrity"]
-        key_id = integrity["key_id"]
-        rec = getattr(self, "_deferred_key", None)
-        if rec is None:
-            rec = self.key_directory.resolve(key_id)
-        if rec is None:
-            return f"key_id {key_id!r} cannot be resolved to a key-authority record"
-        if rec.sig_alg != integrity["sig_alg"]:
-            return (
-                f"resolved key {key_id!r} is registered for {rec.sig_alg!r}, "
-                f"but the record declares {integrity['sig_alg']!r}"
-            )
-        if not self.key_directory.is_authorized(rec, record["agent"]["id"], record["timestamp"]):
-            return (
-                f"key {key_id!r} was not authorized for agent "
-                f"{record['agent']['id']!r} at {record['timestamp']}"
-            )
-        return None
-
-    # -- step 4: chain continuity --------------------------------------------
-
-    def _check_chain(self, record) -> str | None:
-        if self.chain is None:
-            # A consumer with no held chain cannot check continuity; that is
-            # an incomplete verification, and fail-closed means the caller
-            # must treat the result accordingly (documented in verify()).
-            return None
-        problem = self.chain.find_gap(record.get("prev_record"))
-        if problem:
-            return problem
+    def _authority_problem(self, key, key_id, algorithm, identity, timestamp) -> str | None:
+        if key.key_id != key_id or key.sig_alg != algorithm:
+            return "resolved key identifier or algorithm differs from the record"
+        if not self.key_directory.is_authorized(key, identity, timestamp):
+            return "key was not authorized for agent or principal at the record timestamp"
         return None
 
     # -- step 5: reasoning-trace chain ----------------------------------------
@@ -216,47 +148,71 @@ class Verifier:
             key_rec = self.key_directory.resolve(psig["key_id"])
             if key_rec is None:
                 return f"principal.signature key_id {psig['key_id']!r} cannot be resolved"
+            problem = self._authority_problem(key_rec, psig["key_id"], psig["sig_alg"],
+                                              principal["id"], record["timestamp"])
+            if problem:
+                return problem
             # Conformance decision: the principal signs the canonical form of
             # the action they authorized (ARP-0002 step 6: "verify
             # principal.signature over the authorized action").
             message = canonicalize(record["action"]).encode("utf-8")
             try:
                 signature = b64decode(psig["signature"])
-            except Exception:
+            except (ValueError, Base64Error):
                 return "principal.signature is not valid base64"
             if not verify_signature(psig["sig_alg"], key_rec.public_key, message, signature):
                 return "principal.signature does not verify over the authorized action"
-        # policy_card_digest and agent.attestation are Tier-2 inputs; their
-        # resolution is deliberately not a Tier-1 failure (ARP-0002 step 6).
+        digest = record.get("policy_card_digest")
+        if digest is not None and self.policy_card is not None:
+            algorithm, _ = parse_prefixed_hash(digest)
+            if not constant_time_equal(digest, prefixed_digest(algorithm, self.policy_card)):
+                return "policy_card_digest differs from the held policy"
         return None
 
     # -- the pipeline -----------------------------------------------------------
 
     def verify(self, record: dict) -> VerificationResult:
         """Run Tier 1. First failure halts; see VerificationResult."""
-        steps = [
-            (0, lambda r: self._check_schema(r)),
-            (1, lambda r: self._check_hash(r)),
-            (2, lambda r: self._check_signature(r)),
-            (3, lambda r: self._check_key_authority(r)),
-        ]
         completed: list[int] = []
-        for number, check in steps:
+
+        def fail(step, reason):
+            return VerificationResult(ok=False, failure=StepFailure(step, reason),
+                                      completed_steps=completed)
+
+        for number, check in ((0, record_error), (1, self._check_hash)):
             problem = check(record)
-            if problem is not None:
-                return VerificationResult(ok=False, failure=StepFailure(number, problem),
-                                          completed_steps=completed)
+            if problem:
+                return fail(number, problem)
             completed.append(number)
 
-        # Step 4 is only applicable when the consumer holds a chain. Without
-        # one, continuity cannot be confirmed; fail-closed means the result
-        # says so (chain_continuity_verified=None) rather than pretending.
-        chain_verified: bool | None = None
+        integrity = record["integrity"]
+        try:
+            key = self.key_directory.resolve(integrity["key_id"])
+            if key is None:
+                return fail(3, "signing key cannot be resolved")
+            problem = self._check_signature(record, key)
+            if problem:
+                return fail(2, problem)
+            completed.append(2)
+            problem = self._authority_problem(key, integrity["key_id"], integrity["sig_alg"],
+                                              record["agent"]["id"], record["timestamp"])
+        except (ArpError, OSError, ValueError, OverflowError) as exc:
+            return fail(3, f"key authority unavailable or invalid: {exc}")
+        if problem:
+            return fail(3, problem)
+        completed.append(3)
+
+        predecessor = record.get("prev_record")
+        chain_verified = None
+        if self.chain is None and predecessor is not None:
+            return fail(4, "a linked record requires its held chain")
         if self.chain is not None:
-            problem = self._check_chain(record)
-            if problem is not None:
-                return VerificationResult(ok=False, failure=StepFailure(4, problem),
-                                          completed_steps=completed)
+            try:
+                problem = self.chain.find_gap(predecessor, integrity["hash"])
+            except (ArpError, OSError, ValueError) as exc:
+                return fail(4, f"held chain unavailable or invalid: {exc}")
+            if problem:
+                return fail(4, problem)
             completed.append(4)
             chain_verified = True
 
@@ -265,7 +221,8 @@ class Verifier:
         divergence = None
         if record.get("reasoning_trace") is not None:
             scheme = record["segmentation"]["scheme"]
-            scheme_recognized = scheme in SCHEME_REGISTRY
+            scheme_recognized = (scheme in SCHEME_REGISTRY and
+                                 SCHEME_REGISTRY[scheme]["scheme_version"] == record["segmentation"]["scheme_version"])
             problem, divergence = self._check_trace(record)
             if problem is not None:
                 return VerificationResult(
@@ -276,7 +233,10 @@ class Verifier:
             completed.append(5)
             trace_intact = True
 
-        problem = self._check_bindings(record)
+        try:
+            problem = self._check_bindings(record)
+        except (ArpError, OSError, ValueError, OverflowError) as exc:
+            problem = f"optional binding unavailable or invalid: {exc}"
         if problem is not None:
             return VerificationResult(ok=False, failure=StepFailure(6, problem),
                                       completed_steps=completed)
@@ -285,7 +245,8 @@ class Verifier:
         return VerificationResult(
             ok=True,
             verified_agent_id=record["agent"]["id"],
-            verified_principal=record["principal"]["id"],
+            verified_principal=record["principal"]["id"] if record["principal"].get("signature") else None,
+            policy_card_verified=True if self.policy_card is not None and record.get("policy_card_digest") else None,
             chain_continuity_verified=chain_verified,
             trace_intact=trace_intact,
             scheme_recognized=scheme_recognized,

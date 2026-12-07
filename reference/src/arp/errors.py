@@ -9,6 +9,8 @@ producer and the schema gates raise these.
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 
 class ArpError(Exception):
     """Base class for all ARP reference-implementation errors."""
@@ -36,10 +38,10 @@ class StepFailure:
     always populated when verification does not succeed.
     """
 
-    __slots__ = ("step", "step_name", "reason")
+    __slots__ = ("reason", "step", "step_name")
 
     #: Human-readable names for the seven Tier 1 pipeline steps (ARP-0002 §3.1).
-    STEP_NAMES = {
+    STEP_NAMES: ClassVar[dict[int, str]] = {
         0: "schema_validation",
         1: "hash_recomputation",
         2: "signature_verification",

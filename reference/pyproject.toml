@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,10 +8,13 @@ version = "0.1.0"
 description = "Reference implementation of the Agent Reasoning Provenance standard (ARP-0001 / ARP-0002)"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
 dependencies = [
     "jsonschema>=4.20",
-    "pqcrypto>=0.3.1",
+    "pqcrypto>=1.0.0,<2",
+    "rfc8785>=0.1.4,<0.2",
+    "rfc3339-validator>=0.1.4",
+    "filelock>=3.20",
     "cryptography>=42",
 ]
 

@@ -50,7 +50,7 @@ class Segment:
 
 def chain_input(prev_segment_hash: str, content_digest: str, ordinal: int) -> bytes:
     """The exact bytes that enter the segment_hash function."""
-    return f"{prev_segment_hash}{content_digest}{ordinal}".encode("utf-8")
+    return f"{prev_segment_hash}{content_digest}{ordinal}".encode()
 
 
 def build_trace(segments: list[Segment], hash_alg: str) -> list[dict]:
@@ -117,7 +117,6 @@ def rpav_segment(raw_reasoning: str) -> list[Segment]:
     segments: list[Segment] = []
     current_label: str | None = None
     current_lines: list[str] = []
-    seen: list[str] = []
 
     def flush() -> None:
         nonlocal current_lines
@@ -129,11 +128,10 @@ def rpav_segment(raw_reasoning: str) -> list[Segment]:
         m = RPAV_MARKER_RE.match(line)
         if m:
             label = m.group(1).lower()
-            # Enforce the RPAV phase order: each phase appears at most once
-            # and only after the previous phase (sub-segments share the prefix).
-            if label not in seen:
+            if current_label is None and current_lines:
+                current_label = "reflect"
+            if current_label != label:
                 flush()
-                seen.append(label)
                 current_label = label
             continue
         current_lines.append(line)

@@ -85,11 +85,18 @@ class TrustPolicy:
         if ep["gap_type"] in self.intolerable_gap_types:
             grounds.append(f"gap_type {ep['gap_type']!r} is intolerable here")
 
+        if record["outcome"] in ("failed", "constructive_defiance"):
+            grounds.append("the producer recorded failure or refusal")
+        if grounds:
+            return Tier2Decision(decision="refuse", grounds=grounds)
+        if record["outcome"] == "defer":
+            grounds.append("the producer deferred the action")
         if self.require_trace and record.get("reasoning_trace") is None:
             grounds.append("consumer policy requires a reasoning_trace")
-
         if not self.unrecognized_scheme_ok and scheme_recognized is False:
             grounds.append("segmentation scheme unrecognized by this consumer")
+        if grounds:
+            return Tier2Decision(decision="defer", grounds=grounds)
 
         modifications: list[str] = []
         if self.third_party_strict_ni and record["action"].get("target"):
@@ -104,8 +111,6 @@ class TrustPolicy:
                     "add a third-party safeguard before acting on this output"
                 )
 
-        if grounds and modifications:
+        if modifications:
             return Tier2Decision(decision="modify", grounds=grounds, modifications=modifications)
-        if grounds:
-            return Tier2Decision(decision="refuse", grounds=grounds)
         return Tier2Decision(decision="accept")
