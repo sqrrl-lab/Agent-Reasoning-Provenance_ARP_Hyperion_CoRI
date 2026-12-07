@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use or reference this work, please cite it as below."
 title: "Agent Reasoning Provenance (ARP): A Standard for Signed, Verifiable Agent Deliberation Records"
 abstract: >-
-  ARP is an open standard for recording, signing, and verifying how an autonomous
-  AI agent reasoned about an action. It comprises a portable record format (ARP-0001),
+  ARP is a proposed standard for recording, signing, and verifying an autonomous
+  AI agent’s declared account of its deliberation about an action. It comprises a portable record format (ARP-0001),
   a verification procedure (ARP-0002), and a JSON Schema, grounded in the Framework
   for Co-Responsible Intelligence (CoRI). The strongest near-term use case is
   inter-agent handoff verification.
@@ -11,13 +11,10 @@ type: software
 authors:
   - family-names: Evans
     given-names: Christopher Ryan
-    # Add your ORCID once you have one (free, ~10 minutes — see PUBLISHING.md).
-    # orcid: "https://orcid.org/0000-0000-0000-0000"
 version: 0.1.0
 date-released: "2026-06-05"
 license: Apache-2.0
-# repository-code: "https://github.com/YOUR-USERNAME/YOUR-REPO"
-# url: "https://github.com/YOUR-USERNAME/YOUR-REPO"
+repository-code: "https://github.com/sqrrl-lab/Agent-Reasoning-Provenance_ARP_Hyperion_CoRI"
 keywords:
   - agent reasoning provenance
   - AI accountability
@@ -27,8 +24,3 @@ keywords:
   - cryptographic provenance
   - co-responsible intelligence
   - AI governance
-# After your first Zenodo release, Zenodo will give you a DOI. Add it here:
-# identifiers:
-#   - type: doi
-#     value: 10.5281/zenodo.XXXXXXX
-#     description: "Concept DOI (always resolves to the latest version)"

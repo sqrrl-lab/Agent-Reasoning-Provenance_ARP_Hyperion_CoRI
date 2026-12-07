@@ -34,7 +34,7 @@ Two sub-decisions:
   string as the predecessor for ordinal zero", §3.4). Note the produced
   genesis record omits the `prev_record` field entirely rather than carrying
   an explicit JSON `null`; the two encodings hash differently, so producers
-  and consumers MUST agree. The reference implementation omits.
+  and consumers MUST agree. The reference producer omits it. The verifier preserves the representation it receives.
 
 ## 3. Segment-chain concatenation: prefixed strings, decimal ordinal
 
@@ -74,7 +74,7 @@ included, not the raw decoded digest bytes.
 Spec: ARP-0002 step 6 — "verify principal.signature over the authorized
 action".
 
-Decision: the message is `canonical_json(record.action)` in UTF-8. A future
+Decision: the message is `canonical_json(record.action)` in UTF-8. The profile also checks the principal identity, key algorithm and authorization window in the trusted directory. A future
 revision should state this; until then, principals and verifiers both follow
 this rule.
 
@@ -90,16 +90,9 @@ The reference ships `FileKeyDirectory` (JSON) and `StaticKeyDirectory`
 (in-memory). Deployments with TPM/KMS/PKD infrastructure substitute their
 own resolver; an unresolvable key is a step-3 failure, never a pass-through.
 
-## 8. No held chain: step 4 is skipped, not silently passed
+## 8. Held-chain evidence
 
-Spec: ARP-0002 step 4 presumes the consumer holds the chain; §2 requires
-fail-closed.
-
-Decision: with no chain supplied, step 4 is reported as not applicable
-(`chain_continuity_verified: null` in the result, absent from
-`completed_steps`). The library never claims continuity it did not check; a
-caller that accepts records without chain verification does so explicitly,
-against a visible flag.
+ARP-0002 §3.1 requires a known predecessor for every non-genesis record. The verifier fails at step 4 when that chain is unavailable, the record conflicts with an already-held child, or local chain integrity fails. A standalone genesis omits the step and reports `chain_continuity_verified: null`. Given a chain, the verifier can recheck its genesis or any other held link. The consumer chooses and authenticates its chain checkpoint.
 
 ## 9. Empty reasoning traces are rejected
 
@@ -116,8 +109,16 @@ schema-level gap the pipeline covers; a future schema revision should add
 
 Spec: ARP-0001 §4.3 names ML-DSA-87 and SLH-DSA as alternatives.
 
-Decision: ML-DSA-65 and ML-DSA-87 (liboqs, cross-checked against an
-independent FIPS 204 implementation) and ed25519 (hybrid/legacy) are
+Decision: ML-DSA-65 and ML-DSA-87 (pqcrypto 1.x) and standalone Ed25519 (legacy) are
 supported end to end. SLH-DSA has no bundled backend: verification returns
 "does not verify" and the producer refuses to sign, rather than
 substituting another algorithm silently.
+
+
+## Compatibility and handoff scope
+
+This implementation uses the RFC 8785 library for UTF-16 property ordering and ECMAScript number formatting. The archived serializer emitted different bytes for some small numbers and non-BMP keys. A historical record using those encodings can fail step 1. Preserve its original bytes and identify the historical serializer for review. A verifier must never silently rewrite or re-sign historical evidence.
+
+ARP-0001 describes an agent’s chain, while the worked handoff in ARP-0002 links two agents’ records. The demo follows that example using one explicitly shared held chain. Normative cross-chain references, witnesses and deployment-wide authority remain open. An authenticated declaration alone cannot establish causal fidelity to a model’s computation.
+
+Engineering revision prepared by OpenAI Codex, 7 December 2026.

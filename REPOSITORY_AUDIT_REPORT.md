@@ -1,0 +1,91 @@
+# ARP, Hyperion and CoRI repository audit
+
+**7 December 2026 · sqrrl-lab · repair/arp-comprehensive-audit**
+
+## Executive summary
+
+A researcher can now install the Python ARP producer and verifier from a checkout, generate a signed record, and independently check it using public inputs. The repaired handoff demo verifies the exact record that the downstream policy evaluates. The Hyperion draft schemas now resolve offline, and a separate, reproducible engineering patch corrects evidence loss in the archived Rust prototype. The results support further implementation review. They do not validate a model’s reasoning, demonstrate ethical correctness, or establish deployment readiness.
+
+## Initial condition and preservation
+
+The recovery point is `2510512671af6163127390fa47f568f9c28b2883`. At intake the public repository contained 11 tracked files on one branch, eight commits, and no tags, releases, issues, pull requests, CI workflows or workflow runs. Eight relative links in the README had missing targets. Package installation from `./reference` failed, and root test discovery found zero tests.
+
+The ARP ZIP has 57 files. Its nested ZIP repeats the corresponding files byte for byte. The tree under `arp-repo/reference/` contains the actual package and 26 tests. The second snapshot under `work/` predates the implementation. The top-level CoRI manuscript is the 7 December revision, whereas the archived paper is dated April. The repair uses the top-level manuscript and specifications and preserves the historical copies. No baseline file was removed. The two ZIPs, research manuscripts, standalone ARP schema and license files retain their original bytes.
+
+The Hyperion ZIP contains 183 files, including 117 files of embedded Git metadata. Its checksum list matches all 65 listed content files other than the checksum list itself. Its self-entry does not match. The preparation tool therefore checks the independently computed SHA-256 of the complete baseline ZIP, `df36dc87c30917b6575a61b6af624ebab05c3c6063e9d6b4ea2a5494790c7284`. The derived-artifact record identifies the snapshot as noncanonical and credits its original contributor. The new patch applies to an extracted copy and retains that provenance.
+
+## Findings and repairs
+
+| Severity | Finding at intake | Result on the repair branch |
+| --- | --- | --- |
+| P0 | The archived consumer could report success on a linked record without its predecessor and identify an unsigned principal as verified. Principal signatures lacked an identity and time check. | Linked records require a consistent held chain. A single resolved signing key is used across signature and identity checks. Only an authorized principal signature authenticates the principal field. |
+| P0 | A callback could be released from an in-memory ledger or invoked repeatedly. The file ledger updated memory before writing and could fork across independent writers. | A single-use release gate requires a durable commit. File-backed writers lock, recheck the head, and atomically publish synced records. Failed publication withholds release. Returned records are independent of committed history. |
+| P1 | Hashes could differ between conforming JCS implementations. Examples include numeric values near zero and object names outside the Unicode basic multilingual plane. | Producer and consumer use the same RFC 8785 encoder. The profile documents the compatibility impact on previously signed noncanonical bytes. |
+| P1 | The handoff demo edited its verified input before Tier 2 and printed a chain verdict it had never checked. The verifier omitted the four-test prose invariant. | The combined API evaluates one snapshot. The demo signs and verifies both records through the normal interfaces. Producer and verifier enforce one grounded UT, RA, NI and RV evaluation, including any principal-evaluation group. |
+| P1 | Installation admitted incompatible crypto APIs. Development key generation could overwrite an existing private key, and file creation relied on the caller’s default permissions. | The package specifies the tested 1.x backend. Key generation requires a new private file, checks IDs, and uses restrictive POSIX creation permissions. Duplicate JSON members and invalid public-key data are rejected. |
+| P1 | The archived Rust model could finish training with non-finite scores. Operator resolution fabricated positive KDD results. In concurrent or failed writes, chain state, SQLite and JSONL could disagree. | The derivative evaluates binary cross-entropy in logit space, checks loss and scores, commits a decision and its pending export in one SQLite transaction, and resumes interrupted JSONL writes. Operator resolutions retain the original verdict. Control requests acknowledge durable decisions. |
+| P1 | Hyperion could continue after its control socket failed. A configured path could also name an existing regular file. | The reviewed daemon must bind its control socket before collecting events. Existing regular files are preserved. A fixture-only mode can disable process collection. |
+| P1 | The archived Cargo lock matched advisories on 12 package/version pairs. | The reviewed lock updates Candle, SQLite bindings and affected transitive dependencies. Its two remaining matches are maintenance notices, detailed below. |
+| P2 | The v0.4 bundle used 65 relative schema references under URN identities. Its own example used a SHA3-384 digest rejected by the shared hash definition. | References use the schemas’ declared URNs. Fixed-width SHA-2 and SHA-3 digests have algorithm-specific lengths. The supplied example passes offline. |
+| P2 | The README described the Python package as planned. Supporting documents were archive-only, the citation metadata contained placeholder URLs, and setup and test commands were missing. | The root README identifies each research artifact and provides a tested setup. A file-based example produces usable public inputs. Citation metadata, private reporting guidance and read-only pull-request CI are in place. |
+
+## Architecture and research integrity
+
+CoRI supplies the normative framework and the four PKD tests. Hyperion is an illustrative host-security architecture with its own decision records. ARP generalizes the record of declared deliberation for portable handoffs. A signature supports claims about signed bytes and the signing key under trusted key evidence. The truth, completeness and causal faithfulness of the recorded grounds require other evidence. The sample Tier 2 policy is an illustrative consumer choice.
+
+The ARP v0.1 schema remains the published contract. Its prose places stronger conditions on the four evaluations, grounded outcomes and trace contents. The reference profile enforces those conditions without assigning a new meaning to the published schema ID. The example in ARP-0001 §5 abbreviates two hash strings with ellipses. Those literal strings fail the schema patterns. The archived debug note calls the example valid. The runnable example supplies real digests and signatures while preserving the manuscript illustration as written.
+
+The Rust crate’s v0.2.0 manifest, its eight archived schemas, and the separate twelve-schema v0.4 design bundle identify different artifacts. A passing v0.4 fixture establishes its structural validity. Runtime enforcement of v0.4 attestations, model-promotion rules and all declared governance invariants remains unverified. The original Cargo manifest also carries its own historical license declaration. Both the declaration and the root license texts have been preserved.
+
+## Security and dependency review
+
+The review covered input decoding, signature dispatch, key-authority windows, optional bindings, secret-file creation, ledger concurrency and read/write failure, local socket handling, operator acknowledgments, CI permissions and locked dependencies. Archive checks included textual members, document text and embedded Git objects. The pattern scan found no confirmed credential. One apparent key prefix was part of a bibliographic URL. Pattern coverage cannot establish that every possible secret is absent.
+
+The Python runtime now depends on RFC 8785 canonicalization, local file locking and RFC 3339 format checking, alongside the existing JSON Schema and signature libraries. The 14 resolved Python dependencies have version and distribution hash pins. A pip-audit query found no known advisory match for this environment.
+
+OSV matched 12 of 344 registry package/version pairs in the archived Cargo lock. After dependency repairs it matched 2 of 389 in the derived lock. These were maintenance notices for `chrono 0.4.45` and `paste 1.0.15`. The count includes transitive, optional and target-specific packages. It measures catalog matches and does not establish runtime exploitability. The reviewed derivative preserves the archived model architecture and objective. Updating the numerical libraries does not establish equality of trained weights or calibration. [OSV database](https://osv.dev/) · [Chrono notice](https://osv.dev/vulnerability/RUSTSEC-2026-0543) · [Paste notice](https://osv.dev/vulnerability/RUSTSEC-2024-0436)
+
+## Validation evidence
+
+| Check | Baseline | Repair |
+| --- | --- | --- |
+| ARP package and test discovery | No installable path or discoverable tests at repository root. Extracted package passed its 26 tests on Python 3.12. | Built a wheel, installed with locked dependencies and ran all 43 tests on Linux CPython 3.11, 3.12 and 3.13. The tests import the installed distribution. |
+| Python end to end | Archived demo returned zero even when its decision and chain claims lacked supporting checks. | Installed CLI performed the two-agent handoff and checked its expected failure cases. The separate file example verified with its public directory and JSONL chain, then returned Tier 2 `accept`. |
+| Contracts | ARP schema passed its meta-schema. Hyperion v0.4 failed reference resolution and its fixture digest did not match. | Both copies of the ARP schema match byte for byte. All 20 Hyperion schemas pass meta-validation and resolve all their references locally. The v0.4 fixture passes. |
+| Rust, Linux x86-64, 1.98.1 | Locked all-target check passed with compiler warnings. All 12 archived tests passed. | The prepared source builds and passes a locked all-target check and 19 tests. Tests cover saturated loss and gradients, full startup training, three synthetic decisions persisted to SQLite and JSONL, interrupted export, preservation of the original operator evidence and occupied socket paths. Seven compiler warnings remain in the binary target. |
+| Linux daemon startup | The archived daemon reported ready despite an unavailable control socket. One isolated run logged 22 failed decision writes. A second run with an explicit fixture profile recorded 22 rows. Training initialization varies between runs. | The local sandbox denies Unix-domain sockets with `EPERM`. The derivative trained and initialized the ledger, then exited before collecting events when it could not bind the control socket. A successful socket round trip requires a runner with local IPC. The separate in-process integration test verified all three fixture decisions and their links. |
+| Repository quality | No workflow. Eight broken local resource links. | README resource links resolve. CFF v1.2.0 validation, Ruff, mypy on the ARP source, actionlint, Git whitespace checks and dependency consistency checks passed. |
+
+`python tools/check_contracts.py` reproduces schema checks. The ARP setup, Rust preparation and fixture-only startup commands are in the two component guides. The CI job checks out with read-only contents permission, does not persist credentials, uses commit-pinned actions and runs pull-request code without access to deployment secrets. [ARP guide](reference/README.md) · [Hyperion guide](hyperion/README.md) · [Workflow](.github/workflows/check.yml)
+
+## File changes
+
+| Paths | Change |
+| --- | --- |
+| `README.md`, `CITATION.cff`, `hyperion_v0_4_0_FULL_BUNDLE_TEXT.md` | Modified existing files. |
+| `reference/src/arp/` and `data/` within it | Restored the Python package and exact schema copy. Repaired canonicalization, CLI, crypto, demo, keys, ledger, policy, producer, segmentation and verifier. Added shared validation and JSON file operations. |
+| `reference/pyproject.toml`, `reference/requirements.txt`, `reference/tests/`, `reference/examples/` | Added packaging, a hash-locked environment, the recovered test suite, regressions and a runnable signed-record example. |
+| `reference/README.md`, `reference/CONFORMANCE-DECISIONS.md`, `docs/*.docx` | Published the profile and guides. Restored the plain-language introduction and proof-of-concept design note verbatim from the public snapshot. |
+| `hyperion/README.md`, `hyperion/archived-runtime.patch`, `tools/*.py` | Added preparation, contract validation, isolated fixture testing and the reviewed source/lockfile patch. |
+| `.github/workflows/check.yml`, `.gitignore`, `.gitattributes`, `SECURITY.md`, this report | Added CI, local artifact exclusions, patch handling, reporting guidance and the audit record. |
+
+## Remaining limitations and next research decisions
+
+1. **ARP interoperability.** Decide how to encode genesis, whether the predecessor intentionally appears twice in hash input, the signed principal message and replay scope, and whether handoffs use a shared chain or explicit cross-chain references. Preserve historical evidence. Publish independent canonical byte and signature vectors before claiming cross-implementation conformance.
+2. **Trust and deployment.** The consumer supplies trusted keys, history and policy. External witness verification, hardware-backed identity, revocation distribution, native/WASM builds and automatic signed verdicts for every consequential use remain development work. A local JSONL ledger also carries whole-file rewrite costs and relies on filesystem guarantees.
+3. **Hyperion semantics.** Select a canonical runtime lineage and settle how to represent a skipped evaluation, a suspended assessment, rejected model data and operator authority. The patch preserves prior evidence but cannot reconstruct missing historical rows. The draft describes different safe outcomes for some gate failures. This audit leaves that policy choice to the author.
+4. **Empirical work.** Synthetic tests establish execution paths. They do not measure real-world classifier accuracy, ethics, calibrated confidence, operator identity or autonomous actuation. The archive’s candidate-action dispatch logs proposals, and its public control API depends on local socket access. Migration away from the two unmaintained crates and independent platform testing remain open.
+
+## Commit provenance
+
+| GitHub commit | Change |
+| --- | --- |
+| `2510512671af6163127390fa47f568f9c28b2883` | Original main and recovery point. |
+| `ad8058f` | Exact recovery of the archived Python package and two supporting documents. |
+| `bb810e9` | ARP evidence checks, key and persistence changes, dependency lock and regressions. |
+| `fffad91` | Offline contracts, executable examples, CI and first Rust derivative. |
+| `c8604f8` | Reviewed Candle dependency migration. |
+| `432753a` | Consumer policy and integrity checks bound to the same snapshot. |
+| `2bb3fde` | Stable training loss, durable control acknowledgments and fixture-only daemon checks. |
+
+Engineering provenance signature — OpenAI Codex, 7 December 2026. Repository audit, software changes and validation performed for sqrrl-lab. Christopher Ryan Evans retains attribution for the research. Historical third-party contributions retain the attribution supplied in the source artifacts.
