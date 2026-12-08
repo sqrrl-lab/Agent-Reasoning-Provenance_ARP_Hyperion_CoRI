@@ -1,0 +1,53 @@
+{
+  "cases": [
+    {
+      "id": "V01",
+      "record": "records/01.json",
+      "keys": "trust/01.json",
+      "chain": "chains/00.jsonl",
+      "policy": "handoff-example-1"
+    },
+    {
+      "id": "V02",
+      "record": "records/02.json",
+      "keys": "trust/01.json",
+      "chain": "chains/00.jsonl",
+      "policy": "handoff-example-1"
+    },
+    {
+      "id": "V03",
+      "record": "records/03.json",
+      "keys": "trust/01.json",
+      "chain": "chains/01.jsonl",
+      "policy": "handoff-example-1"
+    },
+    {
+      "id": "V04",
+      "record": "records/03.json",
+      "keys": "trust/01.json",
+      "chain": "chains/00.jsonl",
+      "policy": "handoff-example-1"
+    },
+    {
+      "id": "V05",
+      "record": "records/04.json",
+      "keys": "trust/01.json",
+      "chain": "chains/00.jsonl",
+      "policy": "handoff-example-1"
+    },
+    {
+      "id": "V06",
+      "record": "records/05.json",
+      "keys": "trust/01.json",
+      "chain": "chains/00.jsonl",
+      "policy": "handoff-example-1"
+    },
+    {
+      "id": "V07",
+      "record": "records/01.json",
+      "keys": "trust/02.json",
+      "chain": "chains/00.jsonl",
+      "policy": "handoff-example-1"
+    }
+  ]
+}
