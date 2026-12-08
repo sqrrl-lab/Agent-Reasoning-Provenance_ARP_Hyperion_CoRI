@@ -7,6 +7,8 @@ pins every choice the reference implementation makes. Each entry names the
 specification site it resolves and the revision-history promise it relies on
 (any revision of these rules is a new schema `$id`, never a silent change).
 
+This records the choices made against revision 3. ARP-0001 revision 4 now specifies the byte encodings in entries 1–5 for the published v0.1 profile. The 8 December ARP-0002 §3.1 clarification defines how step 4 works for a receiver-selected shared ledger. The frozen cases and both cross-language runs are in the [receiving-agent experiment](../conformance/v0.1/README.md).
+
 ## 1. Canonical serialization: RFC 8785, strictly
 
 Spec: ARP-0001 §4.1 / ARP-0002 §3.2 — "sorted keys, no insignificant
@@ -119,6 +121,6 @@ substituting another algorithm silently.
 
 This implementation uses the RFC 8785 library for UTF-16 property ordering and ECMAScript number formatting. The archived serializer emitted different bytes for some small numbers and non-BMP keys. A historical record using those encodings can fail step 1. Preserve its original bytes and identify the historical serializer for review. A verifier must never silently rewrite or re-sign historical evidence.
 
-ARP-0001 describes an agent’s chain, while the worked handoff in ARP-0002 links two agents’ records. The demo follows that example using one explicitly shared held chain. Normative cross-chain references, witnesses and deployment-wide authority remain open. An authenticated declaration alone cannot establish causal fidelity to a model’s computation.
+The original schema description refers to an agent’s chain. ARP-0001 §4 and ARP-0002 §3.1 now explain that the receiver selects a ledger for the published handoff profile. The demo uses one explicitly shared ledger whose successive records can have different authorized signers. Normative cross-chain references, witnesses and deployment-wide authority remain open. An authenticated declaration alone cannot establish causal fidelity to a model’s computation.
 
-Engineering revision prepared by OpenAI Codex, 7 December 2026.
+Engineering revision prepared by OpenAI Codex, 8 December 2026.

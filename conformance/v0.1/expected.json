@@ -1,0 +1,44 @@
+[
+  {
+    "id": "V01",
+    "tier1": true,
+    "failed_step": null,
+    "tier2": "accept"
+  },
+  {
+    "id": "V02",
+    "tier1": false,
+    "failed_step": 1,
+    "tier2": null
+  },
+  {
+    "id": "V03",
+    "tier1": true,
+    "failed_step": null,
+    "tier2": "accept"
+  },
+  {
+    "id": "V04",
+    "tier1": false,
+    "failed_step": 4,
+    "tier2": null
+  },
+  {
+    "id": "V05",
+    "tier1": true,
+    "failed_step": null,
+    "tier2": "modify"
+  },
+  {
+    "id": "V06",
+    "tier1": false,
+    "failed_step": 2,
+    "tier2": null
+  },
+  {
+    "id": "V07",
+    "tier1": false,
+    "failed_step": 3,
+    "tier2": null
+  }
+]

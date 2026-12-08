@@ -1,0 +1,19 @@
+{
+  "name": "arp-interop-independent-node",
+  "version": "0.1.1",
+  "private": true,
+  "description": "Separate OpenAI Codex implementation for an ARP interoperability experiment",
+  "type": "module",
+  "engines": {
+    "node": "24.22.3"
+  },
+  "scripts": {
+    "verify": "node verify.mjs"
+  },
+  "dependencies": {
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1",
+    "canonicalize": "2.1.0",
+    "jsonc-parser": "3.3.1"
+  }
+}
