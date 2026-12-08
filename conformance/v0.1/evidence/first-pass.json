@@ -1,0 +1,120 @@
+{
+  "experiment": "Unadjudicated first pass on the public ARP sample",
+  "author": "Separate OpenAI Codex implementation session",
+  "started_at_utc": "2026-12-08T15:55:15.076Z",
+  "completed_at_utc": "2026-12-08T15:55:15.319Z",
+  "command": [
+    "node",
+    "implementation/verify.mjs",
+    "inputs/index.json",
+    "specifications/agent-reasoning-provenance-0.1.schema.json"
+  ],
+  "exit_code": 0,
+  "environment": {
+    "node": "v24.22.3",
+    "openssl": "3.5.9",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "interpretation_sha256": "0ea8f836d3c675c21ad292ffbcef21df666e1ec5b7c3399bb3344a82808b12d8",
+  "source_sha256": "a76c924572f85ef8131a3007f579d3f72370aaccc8421566c3b061dedfc97d3f",
+  "source_digest_rule": "SHA-256 of the UTF-8 concatenation of sorted manifest lines \"<lowercase file SHA-256>  <filename>\\n\"; names are relative to implementation/. Dependencies are pinned in package-lock.json.",
+  "source_files_sha256": {
+    "README.md": "7ff67d9fcf8a86b260abe62259e70464ac85a7ab7da5c4d800dc329410d61cf8",
+    "inputs.mjs": "cdb695dc4333dd2e92a88d5b0e8cbdce83d59fa903cedbfa7c238fb83cb0f292",
+    "package-lock.json": "83376d8beef31cfff5644726f30b49bf107d48c606dc1429826d8a8b425f88b3",
+    "package.json": "40a712ded3d70d67a6a59cb52d2b744c9c1091920788279e2863c2da877420eb",
+    "selftest.mjs": "dbabbe28b64780311ab8e60e05d8d67951aa1d2e26ee9409f4b6d9919372bd52",
+    "verify.mjs": "6d14aa4485968fdeaec6891fdba883a7855841ee8f8cc5c1b216468800a44885"
+  },
+  "inputs_sha256": {
+    "inputs/POLICY.md": "a25f5302c4bd8456f8fc4857783264cd1dc68ea67492195459dd2a9399cbd371",
+    "inputs/chains/00.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "inputs/chains/01.jsonl": "d8f340968280ab94ba5584861a3b5f6126321a1bf17ac04f65c2d87c2862e716",
+    "inputs/index.json": "380196a351870c7c95c9141bbc8599b635901717f366bcb3623a9fe9e7f84935",
+    "inputs/records/01.json": "c202e7a64995558c576eabbe0e37cdd81e3dcbf88c30d0e40ec4c3ff47e265d7",
+    "inputs/records/02.json": "00dbb9efe9d54398a73a3a2721c34863de5e10c6d7a74ff3376934252e76ed32",
+    "inputs/records/03.json": "5a7a36e82c000cedd03ff62aa09f76a480f066538796f34f11f3ebc0e59afc21",
+    "inputs/records/04.json": "66ded2c4bdebd6c05fd05f34f349b7bbbb7c2bfb6c1de23e8010c2b0a01c8bcb",
+    "inputs/records/05.json": "e0247f58df8d9d7061094b7a0366a0bbd5b1770068336bfdd202bc3a742af3fd",
+    "inputs/trust/01.json": "f9488fbf04860004e5a65d11edd504a86e6dbc0e0b1a4c73768ddce2ace4edb6",
+    "inputs/trust/02.json": "1d8c0565283d23081e737788f2b4bc532f55599f7016d06c0ae48a797b1e9f93",
+    "specifications/agent-reasoning-provenance-0.1.schema.json": "7762faa2833aa6dadd038b85d449bfba5d8cd509c5c9909b88f735906e426734"
+  },
+  "results": [
+    {
+      "id": "V01",
+      "tier1": true,
+      "failed_step": null,
+      "tier2": "accept"
+    },
+    {
+      "id": "V02",
+      "tier1": false,
+      "failed_step": 1,
+      "tier2": null
+    },
+    {
+      "id": "V03",
+      "tier1": false,
+      "failed_step": 4,
+      "tier2": null
+    },
+    {
+      "id": "V04",
+      "tier1": false,
+      "failed_step": 4,
+      "tier2": null
+    },
+    {
+      "id": "V05",
+      "tier1": true,
+      "failed_step": null,
+      "tier2": "modify"
+    },
+    {
+      "id": "V06",
+      "tier1": false,
+      "failed_step": 2,
+      "tier2": null
+    },
+    {
+      "id": "V07",
+      "tier1": false,
+      "failed_step": 3,
+      "tier2": null
+    }
+  ],
+  "diagnostics": [
+    {
+      "id": "V02",
+      "stage": "tier1",
+      "failed_step": 1,
+      "reason": "record digest mismatch or invalid tag/length"
+    },
+    {
+      "id": "V03",
+      "stage": "tier1",
+      "failed_step": 4,
+      "reason": "record does not extend the held tip for this agent"
+    },
+    {
+      "id": "V04",
+      "stage": "tier1",
+      "failed_step": 4,
+      "reason": "record does not extend the held tip for this agent"
+    },
+    {
+      "id": "V06",
+      "stage": "tier1",
+      "failed_step": 2,
+      "reason": "agent signature does not verify"
+    },
+    {
+      "id": "V07",
+      "stage": "tier1",
+      "failed_step": 3,
+      "reason": "key is enrolled for a different agent"
+    }
+  ]
+}
