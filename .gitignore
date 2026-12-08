@@ -13,3 +13,4 @@ ledger.jsonl.lock
 keys.json
 keys.json.lock
 example-output/
+/conformance/independent/node_modules/

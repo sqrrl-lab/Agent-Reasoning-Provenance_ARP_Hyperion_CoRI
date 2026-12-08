@@ -4,7 +4,7 @@
 
 > Trust should be something we can check, not something we are simply asked to grant.
 
-**Status:** Independent research · Draft specification v0.1 · Experimental Python producer and verifier
+**Status:** Independent research · Draft specification v0.1 · Experimental Python producer and verifier · Node.js interoperability experiment
 
 ## Run a signed handoff
 
@@ -21,6 +21,8 @@ python tools/check_contracts.py
 ```
 
 The demo creates two signed synthetic records. Agent B verifies A’s record, applies its own policy and records its decision to modify. It then checks the link between their records. A second example writes the public inputs needed to run the verifier yourself. [Runnable examples](reference/examples/README.md)
+
+Seven fixed examples let you test a receiving agent against the same signed bytes. In the calendar case, the receiving agent verifies the record and returns “modify” under the example policy. [Results, signed examples and replay instructions](conformance/v0.1/README.md)
 
 ## What is ARP?
 
@@ -101,12 +103,13 @@ These distinctions define the research problem rather than diminish it. The aim 
 
 | Resource | Description |
 | --- | --- |
-| [ARP-0001](ARP-0001-agent-reasoning-provenance.docx) | Record format, integrity, signing, segmentation, and producer conformance (v0.1, draft revision 3). |
-| [ARP-0002](ARP-0002-verification-procedure.docx) | Ordered verification pipeline, failure semantics, consumer trust decisions, and verifier conformance (v0.1 draft). |
+| [ARP-0001](ARP-0001-agent-reasoning-provenance.docx) | Record format, integrity, signing, segmentation, and producer conformance (v0.1, draft revision 4, with a comparison to the Intent Declaration Primitive). |
+| [ARP-0002](ARP-0002-verification-procedure.docx) | Ordered verification pipeline, failure semantics, consumer trust decisions, and verifier conformance, including the receiver-selected shared ledger (revised 8 December 2026). |
 | [JSON Schema](agent-reasoning-provenance-0.1.schema.json) | Machine-readable ARP v0.1 record contract. |
 | [CoRI — Fourth Revision](The-Framework-for-Co-Responsible-Intelligence_4th-Revision_v1.2.pdf) | Philosophical foundations, the PKD, distributed normative participation, and the research agenda. |
 | [DN-0001](docs/DN-0001-interactive-proof-of-concept.docx) | Interactive proof-of-concept design note. |
 | [Python reference implementation](reference/README.md) | Experimental verifier, producer, key directory, local ledger and signed CLI examples. |
+| [Receiving-agent experiment](conformance/v0.1/README.md) | Signed inputs, expected verdicts, an independent Node.js implementation and both observed runs. |
 | [Hyperion research artifacts](hyperion/README.md) | Offline schema checks and a reproducible Rust research derivative. |
 | [Repository audit](REPOSITORY_AUDIT_REPORT.md) | Baseline, repairs, validation evidence and unresolved decisions. |
 
@@ -114,7 +117,7 @@ These distinctions define the research problem rather than diminish it. The aim 
 
 The Python reference implements a local profile of the draft. The archive contains its historical source snapshot. Native and WebAssembly ARP verifiers, an interactive public demonstration and cross-deployment key authority remain research and development work. The Rust daemon represents a distinct Hyperion research line. The CoRI paper supplies the philosophical framework.
 
-Open research questions include binding declared grounds to actual computation, cross-deployment key authority, external witness anchoring, schema-versioning conventions, and the verification of consequential verifier decisions. External review and implementation testing are needed; no claim of production readiness, independent validation, or formal standards-body adoption is made.
+Open research questions include binding declared grounds to actual computation, cross-deployment key authority, external witness anchoring, schema-versioning conventions, and the verification of consequential verifier decisions. A separate OpenAI Codex implementation matched six of seven frozen cases from the original specifications and all seven after one clarification. Replication by an unaffiliated implementer and evaluation across deployments remain open.
 
 ## Contributing
 
@@ -134,4 +137,4 @@ See [CITATION.cff](CITATION.cff) for citation metadata. Use the commit identifie
 
 *CoRI / CHRM-HyperionAI Project · Christopher Ryan Evans · 2026*
 
-Engineering revision prepared by OpenAI Codex, 7 December 2026.
+Engineering revision prepared by OpenAI Codex, 8 December 2026.

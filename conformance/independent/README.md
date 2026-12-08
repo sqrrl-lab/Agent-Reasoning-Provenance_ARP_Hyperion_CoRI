@@ -1,19 +1,19 @@
 # Independent ARP interoperability runner
 
-A separate OpenAI Codex session implemented this Node.js research probe from the two original ARP manuscripts, their Draft 2020-12 schema, and the experiment's public input contract. The session had no reference implementation, producer profile, expected results, or fixture signing keys. The implementers share a model family and experimental environment. The blind implementation choices are recorded in the accompanying interpretations document.
+A separate OpenAI Codex session implemented this Node.js research probe from the two original ARP manuscripts, their Draft 2020-12 schema, and the experiment's public input contract. The session had no reference implementation, producer profile, expected results, or fixture signing keys. The implementers share a model family and experimental environment. The [experiment report](../v0.1/README.md) links the blind interpretations, both sets of observations and the original implementation snapshots.
 
 ## Run
 
 Use Node.js 24.22.3 with its OpenSSL 3.5.9 backend. Install the pinned dependencies from this directory with `npm ci --ignore-scripts`. Then run the CLI with the public index and the original schema as its two arguments.
 
 ```sh
-node verify.mjs ../inputs/index.json ../specifications/agent-reasoning-provenance-0.1.schema.json
+node verify.mjs ../v0.1/inputs/index.json ../../agent-reasoning-provenance-0.1.schema.json
 ```
 
 The synthetic smoke tests use fresh in-memory signing keys and check all seven failure stages, all four policy decisions, and unsupported policy handling. Run them independently of the public score.
 
 ```sh
-node selftest.mjs ../specifications/agent-reasoning-provenance-0.1.schema.json ../inputs/POLICY.md
+node selftest.mjs ../../agent-reasoning-provenance-0.1.schema.json ../v0.1/inputs/POLICY.md
 ```
 
 Each stdout row has a case identifier, a boolean `tier1`, the first numeric `failed_step` or null, and the policy decision or null. The CLI writes JSON Lines diagnostics to stderr, including the zero-based trace position when it can localize a break. A completed batch exits 0 even if some records fail verification. A malformed batch control file or schema exits 2. An unrecognized or changed receiver policy produces a null Tier 2 result and a diagnostic after a successful Tier 1 result. The reusable synchronous entry point `runIndex(indexPath, schemaPath)` returns both arrays.

@@ -30,9 +30,24 @@ jobs:
           python -m pip check
           python -I -m unittest discover -s reference/tests -v
           python tools/check_contracts.py
+          python conformance/check_vectors.py
           arp demo
           python reference/examples/signed_record.py example-output
           arp verify example-output/record.json --keys example-output/public.json --chain example-output/ledger.jsonl --tier2
+
+      - name: Set up Node for the independent verifier
+        if: matrix.python == '3.12'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Replay the independent receiving-agent experiment
+        if: matrix.python == '3.12'
+        run: |
+          npm ci --prefix conformance/independent --ignore-scripts --no-audit --no-fund
+          node conformance/independent/selftest.mjs agent-reasoning-provenance-0.1.schema.json conformance/v0.1/inputs/POLICY.md
+          node conformance/independent/verify.mjs conformance/v0.1/inputs/index.json agent-reasoning-provenance-0.1.schema.json > "$RUNNER_TEMP/arp-independent.json"
+          python conformance/check_vectors.py --observed "$RUNNER_TEMP/arp-independent.json"
 
   hyperion:
     runs-on: ubuntu-latest
