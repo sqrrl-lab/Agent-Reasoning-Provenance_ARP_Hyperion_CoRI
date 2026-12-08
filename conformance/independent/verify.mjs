@@ -169,36 +169,55 @@ function checkBindings(record) {
   // not claim to identify the runtime or place trust in this field.
 }
 
-function checkLink(record, history) {
-  const expected = history.tips.get(record.agent.id) ?? null;
-  const previous = record.prev_record == null ? null : record.prev_record.toLowerCase();
-  requireCheck(previous === expected, 'record does not extend the held tip for this agent');
-  requireCheck(!history.ids.has(record.record_id.toLowerCase()), 'record identifier already in held history');
-  requireCheck(!history.hashes.has(record.integrity.hash.toLowerCase()), 'record digest already in held history');
+function recordLink(record) {
+  return {
+    id: record.record_id.toLowerCase(),
+    digest: record.integrity.hash.toLowerCase(),
+    previous: record.prev_record == null ? null : record.prev_record.toLowerCase(),
+  };
+}
+
+function checkExtension(link, history) {
+  requireCheck(!history.ids.has(link.id), 'record identifier conflicts with held history');
+  requireCheck(!history.links.has(link.digest), 'duplicate digest in held history');
+  if (link.previous !== history.head) {
+    if (link.previous !== null && !history.links.has(link.previous)) throw new Error('unknown predecessor');
+    throw new Error('record conflicts with the order of the selected ledger');
+  }
+}
+
+function checkCandidate(record, history) {
+  const link = recordLink(record);
+  const held = history.links.get(link.digest);
+  if (held) {
+    requireCheck(held.id === link.id && held.previous === link.previous, 'record conflicts with its held position');
+  } else {
+    checkExtension(link, history);
+  }
 }
 
 function checkHistory(record, context) {
   const data = context.history();
   const lines = data.length ? data.split('\n') : [];
   if (lines.at(-1) === '') lines.pop();
-  const history = { tips: new Map(), ids: new Set(), hashes: new Set() };
+  const history = { head: null, ids: new Set(), links: new Map() };
   for (const [offset, line] of lines.entries()) {
     try {
       const held = at(0, () => parseJson(line));
       checkSignedFields(held, context);
-      at(4, () => checkLink(held, history));
+      const link = recordLink(held);
+      at(4, () => checkExtension(link, history));
       checkTrace(held);
       at(6, () => checkBindings(held));
-      const digest = held.integrity.hash.toLowerCase();
-      history.tips.set(held.agent.id, digest);
-      history.ids.add(held.record_id.toLowerCase());
-      history.hashes.add(digest);
+      history.links.set(link.digest, link);
+      history.ids.add(link.id);
+      history.head = link.digest;
     } catch (error) {
       const position = error.ordinal === undefined ? '' : ', ordinal ' + error.ordinal;
       throw new Failure(4, 'held line ' + (offset + 1) + ', step ' + error.step + position + ': ' + error.message);
     }
   }
-  checkLink(record, history);
+  checkCandidate(record, history);
 }
 
 function decide(record, identifier, loadPolicy) {

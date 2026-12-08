@@ -1,6 +1,6 @@
 {
   "name": "arp-interop-independent-node",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Separate OpenAI Codex implementation for an ARP interoperability experiment",
   "type": "module",

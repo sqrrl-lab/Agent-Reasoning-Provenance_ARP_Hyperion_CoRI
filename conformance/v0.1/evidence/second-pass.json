@@ -1,0 +1,136 @@
+{
+  "experiment": "Second ARP interoperability pass after proposed step 4 clarification",
+  "author": "Same separate OpenAI Codex implementation session",
+  "amendment": "The receiver explicitly selects the history against which it verifies a record. In the published handoff profile, the supplied held chain is one ordered ledger. A record may extend its current head even when the signer changes, provided its own identity and key pass the preceding checks. An already-held link may be verified in its recorded position. Report step 4 failure for an unknown predecessor, a conflicting link or inconsistent held history. This rule does not join separate ledgers or establish global completeness.",
+  "started_at_utc": "2026-12-08T15:57:47.675Z",
+  "completed_at_utc": "2026-12-08T15:57:47.920Z",
+  "command": [
+    "node",
+    "implementation/verify.mjs",
+    "inputs/index.json",
+    "specifications/agent-reasoning-provenance-0.1.schema.json"
+  ],
+  "exit_code": 0,
+  "environment": {
+    "node": "v24.22.3",
+    "openssl": "3.5.9",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "first_pass_sha256": "1318fce982b3a727a51b78358ebc8558d64b774f4e8b6a05c046c42b0c4d13cf",
+  "first_pass_source_sha256": "a76c924572f85ef8131a3007f579d3f72370aaccc8421566c3b061dedfc97d3f",
+  "interpretation_sha256": "0ea8f836d3c675c21ad292ffbcef21df666e1ec5b7c3399bb3344a82808b12d8",
+  "version_notes_sha256": "4cb82f1ae043b6c8a560444ae7609a25da55a0dabc9918cad4b2e18d1b4b2278",
+  "source_sha256": "7a395f86ae449c78fe5d2bd3a23ffe1d9d7fc2d441430e4dc19e1547ff3af39c",
+  "source_digest_rule": "SHA-256 of the UTF-8 concatenation of sorted manifest lines \"<lowercase file SHA-256>  <filename>\\n\"; names are relative to implementation/. Dependencies are pinned in package-lock.json.",
+  "source_files_sha256": {
+    "README.md": "aad9ec59df419258e597ba7f47cb9fae01d249d1817f5abaf5bf3572657bcd4e",
+    "inputs.mjs": "cdb695dc4333dd2e92a88d5b0e8cbdce83d59fa903cedbfa7c238fb83cb0f292",
+    "package-lock.json": "910a58a3552112fdcff64f466dae65d482bf5395953c506d8baf5974200b5bac",
+    "package.json": "fee612a058751ae0ae82000e5f60326747ae067da53a1ed504bda5ce082084c6",
+    "selftest.mjs": "a62b5d66fec55e0de95312c7c07a6e1d7776607656f61be21286b372c0442eb4",
+    "verify.mjs": "03a7904477af0d547e3eac68fae52d144ad5a73fd05b06bd6aa537ecfda70ac4"
+  },
+  "inputs_sha256": {
+    "inputs/POLICY.md": "a25f5302c4bd8456f8fc4857783264cd1dc68ea67492195459dd2a9399cbd371",
+    "inputs/chains/00.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "inputs/chains/01.jsonl": "d8f340968280ab94ba5584861a3b5f6126321a1bf17ac04f65c2d87c2862e716",
+    "inputs/index.json": "380196a351870c7c95c9141bbc8599b635901717f366bcb3623a9fe9e7f84935",
+    "inputs/records/01.json": "c202e7a64995558c576eabbe0e37cdd81e3dcbf88c30d0e40ec4c3ff47e265d7",
+    "inputs/records/02.json": "00dbb9efe9d54398a73a3a2721c34863de5e10c6d7a74ff3376934252e76ed32",
+    "inputs/records/03.json": "5a7a36e82c000cedd03ff62aa09f76a480f066538796f34f11f3ebc0e59afc21",
+    "inputs/records/04.json": "66ded2c4bdebd6c05fd05f34f349b7bbbb7c2bfb6c1de23e8010c2b0a01c8bcb",
+    "inputs/records/05.json": "e0247f58df8d9d7061094b7a0366a0bbd5b1770068336bfdd202bc3a742af3fd",
+    "inputs/trust/01.json": "f9488fbf04860004e5a65d11edd504a86e6dbc0e0b1a4c73768ddce2ace4edb6",
+    "inputs/trust/02.json": "1d8c0565283d23081e737788f2b4bc532f55599f7016d06c0ae48a797b1e9f93",
+    "specifications/agent-reasoning-provenance-0.1.schema.json": "7762faa2833aa6dadd038b85d449bfba5d8cd509c5c9909b88f735906e426734"
+  },
+  "smoke_cases_passed": 25,
+  "results": [
+    {
+      "id": "V01",
+      "tier1": true,
+      "failed_step": null,
+      "tier2": "accept"
+    },
+    {
+      "id": "V02",
+      "tier1": false,
+      "failed_step": 1,
+      "tier2": null
+    },
+    {
+      "id": "V03",
+      "tier1": true,
+      "failed_step": null,
+      "tier2": "accept"
+    },
+    {
+      "id": "V04",
+      "tier1": false,
+      "failed_step": 4,
+      "tier2": null
+    },
+    {
+      "id": "V05",
+      "tier1": true,
+      "failed_step": null,
+      "tier2": "modify"
+    },
+    {
+      "id": "V06",
+      "tier1": false,
+      "failed_step": 2,
+      "tier2": null
+    },
+    {
+      "id": "V07",
+      "tier1": false,
+      "failed_step": 3,
+      "tier2": null
+    }
+  ],
+  "diagnostics": [
+    {
+      "id": "V02",
+      "stage": "tier1",
+      "failed_step": 1,
+      "reason": "record digest mismatch or invalid tag/length"
+    },
+    {
+      "id": "V04",
+      "stage": "tier1",
+      "failed_step": 4,
+      "reason": "unknown predecessor"
+    },
+    {
+      "id": "V06",
+      "stage": "tier1",
+      "failed_step": 2,
+      "reason": "agent signature does not verify"
+    },
+    {
+      "id": "V07",
+      "stage": "tier1",
+      "failed_step": 3,
+      "reason": "key is enrolled for a different agent"
+    }
+  ],
+  "changes_from_first_pass": [
+    {
+      "id": "V03",
+      "before": {
+        "id": "V03",
+        "tier1": false,
+        "failed_step": 4,
+        "tier2": null
+      },
+      "after": {
+        "id": "V03",
+        "tier1": true,
+        "failed_step": null,
+        "tier2": "accept"
+      }
+    }
+  ]
+}

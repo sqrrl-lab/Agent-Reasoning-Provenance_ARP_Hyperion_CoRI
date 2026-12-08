@@ -27,10 +27,10 @@ const unsigned = {
 function digest(message) {
   return 'sha3-512:' + createHash('sha3-512').update(message).digest('hex');
 }
-function seal(body) {
+function seal(body, signer = pair, keyId = enrollment.key_id) {
   const hash = digest(canonicalize(body) + (body.prev_record ?? ''));
-  const signature = sign(null, Buffer.from(hash), pair.privateKey).toString('base64');
-  return { ...body, integrity: { hash_alg: 'sha3-512', hash, sig_alg: 'ml-dsa-65', key_id: 'test-key', signature } };
+  const signature = sign(null, Buffer.from(hash), signer.privateKey).toString('base64');
+  return { ...body, integrity: { hash_alg: 'sha3-512', hash, sig_alg: 'ml-dsa-65', key_id: keyId, signature } };
 }
 const good = seal(unsigned);
 const cases = [];
@@ -47,7 +47,10 @@ try {
   copyFileSync(policyFile, join(dir, 'POLICY.md'));
   text('empty.jsonl', '');
   text('one.jsonl', JSON.stringify(good) + '\n');
-  json('keys.json', { keys: [enrollment] });
+  const successor = generateKeyPairSync('ml-dsa-65');
+  const nextEnrollment = { ...enrollment, key_id: 'test-key-b', agent_id: 'test-agent-b',
+    public_key_b64: successor.publicKey.export({ format: 'raw-public' }).toString('base64') };
+  json('keys.json', { keys: [enrollment, nextEnrollment] });
   json('trust-other-agent.json', { keys: [{ ...enrollment, agent_id: 'other' }] });
   json('trust-expired.json', { keys: [{ ...enrollment, authorized_from: null, authorized_until: '2026-01-01T00:00:00.123399999Z' }] });
   sample('good', good, null, 'accept');
@@ -62,7 +65,22 @@ try {
   const child = seal({ ...unsigned, record_id: '00000000-0000-4000-8000-000000000002', prev_record: good.integrity.hash });
   sample('child', child, null, 'accept', { chain: 'one.jsonl' });
   sample('gap', child, 4, null);
-  sample('replay', good, 4, null, { chain: 'one.jsonl' });
+  sample('already-held-head', good, null, 'accept', { chain: 'one.jsonl' });
+  const crossSigner = seal({ ...unsigned, agent: { ...unsigned.agent, id: nextEnrollment.agent_id },
+    record_id: '00000000-0000-4000-8000-000000000003', prev_record: good.integrity.hash }, successor, nextEnrollment.key_id);
+  sample('cross-signer', crossSigner, null, 'accept', { chain: 'one.jsonl' });
+  text('cross-chain.jsonl', [good, crossSigner].map(x => JSON.stringify(x)).join('\n') + '\n');
+  sample('already-held-interior', good, null, 'accept', { chain: 'cross-chain.jsonl' });
+  sample('already-held-signer-b', crossSigner, null, 'accept', { chain: 'cross-chain.jsonl' });
+  const unknownLink = seal({ ...unsigned, record_id: '00000000-0000-4000-8000-000000000004', prev_record: digest('missing') });
+  sample('unknown-predecessor', unknownLink, 4, null, { chain: 'one.jsonl' });
+  sample('conflicting-branch', child, 4, null, { chain: 'cross-chain.jsonl' });
+  const changedId = seal({ ...unsigned, prev_record: good.integrity.hash });
+  sample('conflicting-id', changedId, 4, null, { chain: 'one.jsonl' });
+  text('reversed.jsonl', [crossSigner, good].map(x => JSON.stringify(x)).join('\n'));
+  sample('reordered-history', good, 4, null, { chain: 'reversed.jsonl' });
+  text('duplicate-held.jsonl', [good, good].map(x => JSON.stringify(x)).join('\n'));
+  sample('repeated-history-line', good, 4, null, { chain: 'duplicate-held.jsonl' });
   text('bad-history.jsonl', JSON.stringify(brokenSignature) + '\n');
   sample('damaged-history', child, 4, null, { chain: 'bad-history.jsonl' });
   const contentDigest = digest('arbitrary synthetic text');
@@ -82,6 +100,8 @@ try {
   json('index.json', { cases });
   const { output, diagnostics } = runIndex(join(dir, 'index.json'), schema);
   assert.deepEqual(output, wanted);
+  assert.equal(diagnostics.find(item => item.id === 'unknown-predecessor').reason, 'unknown predecessor');
+  assert.match(diagnostics.find(item => item.id === 'conflicting-branch').reason, /conflicts with the order/);
   assert.equal(diagnostics.find(item => item.id === 'bad-trace').ordinal, 1);
   assert.equal(diagnostics.find(item => item.id === 'unknown-policy').stage, 'tier2');
   console.log(wanted.length + ' independently generated smoke cases passed');
