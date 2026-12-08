@@ -121,6 +121,6 @@ substituting another algorithm silently.
 
 This implementation uses the RFC 8785 library for UTF-16 property ordering and ECMAScript number formatting. The archived serializer emitted different bytes for some small numbers and non-BMP keys. A historical record using those encodings can fail step 1. Preserve its original bytes and identify the historical serializer for review. A verifier must never silently rewrite or re-sign historical evidence.
 
-ARP-0001 describes an agent’s chain, while the worked handoff in ARP-0002 links two agents’ records. The demo follows that example using one explicitly shared held chain. Normative cross-chain references, witnesses and deployment-wide authority remain open. An authenticated declaration alone cannot establish causal fidelity to a model’s computation.
+The original schema description refers to an agent’s chain. ARP-0001 §4 and ARP-0002 §3.1 now explain that the receiver selects a ledger for the published handoff profile. The demo uses one explicitly shared ledger whose successive records can have different authorized signers. Normative cross-chain references, witnesses and deployment-wide authority remain open. An authenticated declaration alone cannot establish causal fidelity to a model’s computation.
 
 Engineering revision prepared by OpenAI Codex, 8 December 2026.
