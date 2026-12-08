@@ -105,7 +105,6 @@ These distinctions define the research problem rather than diminish it. The aim 
 | [ARP-0002](ARP-0002-verification-procedure.docx) | Ordered verification pipeline, failure semantics, consumer trust decisions, and verifier conformance (v0.1 draft). |
 | [JSON Schema](agent-reasoning-provenance-0.1.schema.json) | Machine-readable ARP v0.1 record contract. |
 | [CoRI — Fourth Revision](The-Framework-for-Co-Responsible-Intelligence_4th-Revision_v1.2.pdf) | Philosophical foundations, the PKD, distributed normative participation, and the research agenda. |
-| [Trust You Can Check](docs/Trust-You-Can-Check.docx) | Plain-language introduction to the research. |
 | [DN-0001](docs/DN-0001-interactive-proof-of-concept.docx) | Interactive proof-of-concept design note. |
 | [Python reference implementation](reference/README.md) | Experimental verifier, producer, key directory, local ledger and signed CLI examples. |
 | [Hyperion research artifacts](hyperion/README.md) | Offline schema checks and a reproducible Rust research derivative. |
