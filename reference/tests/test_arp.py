@@ -111,7 +111,7 @@ class TestProducerConformance(unittest.TestCase):
 
     def test_chain_of_records(self):
         g1 = self.producer.deliberate(**deliberation_kwargs())
-        g2 = self.producer.deliberate(**deliberation_kwargs(outcome="executed"))
+        g2 = self.producer.deliberate(**deliberation_kwargs())
         self.assertIsNone(g1.record.get("prev_record"))
         self.assertEqual(g2.record["prev_record"], g1.record["integrity"]["hash"])
         v = Verifier(self.keys, chain=self.producer.ledger)
@@ -215,7 +215,7 @@ class TestVerifierSteps(unittest.TestCase):
             key_id="key://a", secret_key=self.kp["a"].secret_key, ledger=Ledger(),
         )
         other.deliberate(**deliberation_kwargs())
-        g2 = other.deliberate(**deliberation_kwargs(outcome="executed"))
+        g2 = other.deliberate(**deliberation_kwargs())
         v = Verifier(self.keys, chain=other.ledger)
         self.assertTrue(v.verify(g2.record).ok)
         # drop g1: g2 now references an unknown predecessor

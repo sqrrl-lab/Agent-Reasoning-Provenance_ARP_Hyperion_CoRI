@@ -187,13 +187,18 @@ class Repairs(unittest.TestCase):
         record = self.make(timestamp="2026-01-02T00:00:00Z")
         self.assertEqual(Verifier(self.keys).verify(record).failure.step, 6)
         principal = record["principal"]["id"]
-        for expiry, expected in (("2026-01-02T00:00:00Z", False), ("2027-01-01T00:00:00Z", True)):
+        for expiry, expected in (("2026-01-01T23:59:59Z", False), ("2026-01-02T00:00:00Z", True),
+                                 ("2027-01-01T00:00:00Z", True)):
             directory = StaticKeyDirectory([self.keys.resolve("key://a"), KeyAuthorityRecord(
                 "key://b", "ml-dsa-65", key.public_key, principal, authorized_until=expiry)])
             result = Verifier(directory).verify(record)
             self.assertEqual(result.ok, expected)
             if expected:
                 self.assertEqual(result.verified_principal, principal)
+                self.assertEqual(result.to_dict()["principal_signature_scope"], "action_only")
+                from dataclasses import replace
+                directory.add(replace(directory.resolve("key://b"), revoked=True))
+                self.assertEqual(Verifier(directory).verify(record).failure.step, 6)
 
     def test_held_policy_card(self):
         record = self.make(policy_card_digest=prefixed_digest("sha-256", b"policy"))

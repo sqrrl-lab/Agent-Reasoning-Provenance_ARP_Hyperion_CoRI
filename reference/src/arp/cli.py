@@ -13,7 +13,7 @@ import base64
 import json
 import os
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from filelock import FileLock
@@ -21,7 +21,7 @@ from filelock import FileLock
 from .crypto import generate_keypair
 from .errors import ArpError
 from .jsonio import loads
-from .keys import FileKeyDirectory, KeyAuthorityRecord
+from .keys import FileKeyDirectory, KeyAuthorityRecord, ReceiverTimePolicy
 from .ledger import Ledger
 from .policy import TrustPolicy
 from .verifier import Verifier
@@ -74,7 +74,12 @@ def _cmd_verify(args) -> int:
     if args.chain and not Path(args.chain).is_file():
         raise ValueError("specified chain file does not exist")
     chain = Ledger(args.chain) if args.chain else None
-    verifier = Verifier(directory, chain=chain)
+    if (args.max_age_seconds is None) != (args.future_skew_seconds is None):
+        raise ValueError("supply both receiver clock limits")
+    timing = None
+    if args.max_age_seconds is not None:
+        timing = ReceiverTimePolicy(timedelta(seconds=args.max_age_seconds), timedelta(seconds=args.future_skew_seconds))
+    verifier = Verifier(directory, chain=chain, time_policy=timing)
     decision = None
     if args.tier2:
         result, decision = verifier.verify_and_decide(record, TrustPolicy())
@@ -109,7 +114,9 @@ def main(argv=None) -> int:
     p_verify.add_argument("record", help="record JSON file")
     p_verify.add_argument("--keys", required=True, help="key directory JSON")
     p_verify.add_argument("--chain", help="held chain ledger (JSONL)")
-    p_verify.add_argument("--tier2", action="store_true", help="also run the reference Tier 2 policy")
+    p_verify.add_argument("--max-age-seconds", type=int, help="receiver's maximum declared age")
+    p_verify.add_argument("--future-skew-seconds", type=int, help="receiver's permitted future clock skew")
+    p_verify.add_argument("--tier2", action="store_true", help="score the published handoff-example-1 demo policy")
     p_verify.set_defaults(func=_cmd_verify)
 
     p_demo = sub.add_parser("demo", help="end-to-end produce/tamper/verify demo")
@@ -118,7 +125,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (ArpError, OSError, ValueError, KeyError, TypeError, RecursionError) as exc:
+    except (ArpError, OSError, ValueError, KeyError, TypeError, OverflowError, RecursionError) as exc:
         print(f"arp: {exc}", file=sys.stderr)
         return 2
 

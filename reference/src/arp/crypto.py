@@ -112,7 +112,14 @@ def generate_keypair(algorithm: str) -> KeyPair:
 def sign(algorithm: str, secret_key: bytes, message: bytes) -> bytes:
     if algorithm in ("ml-dsa-65", "ml-dsa-87"):
         mod = _load_ml_dsa(algorithm)
-        return mod.sign(secret_key, message)
+        # The provider can exhaust one randomized signing attempt. Retry once
+        # on that specific transient failure, before publishing any signature.
+        try:
+            return mod.sign(secret_key, message)
+        except ValueError as exc:
+            if str(exc) != "signing failed (rejection sampling exhausted)":
+                raise
+            return mod.sign(secret_key, message)
     if algorithm == "ed25519":
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 

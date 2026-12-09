@@ -7,7 +7,7 @@ import copy
 from .crypto import generate_keypair
 from .keys import KeyAuthorityRecord, StaticKeyDirectory
 from .ledger import Ledger
-from .policy import TrustPolicy
+from .policy import EffectAssessment, ReceiverEffectPolicy
 from .producer import Evaluation, Producer
 from .segments import rpav_segment
 from .verifier import Verifier
@@ -75,7 +75,10 @@ All four evaluations pass under A's illustrative policy.
     # -- Agent B verifies (Tier 1) -------------------------------------------
     held_chain = Ledger()
     verifier_b = Verifier(keys, chain=held_chain)
-    result, decision = verifier_b.verify_and_decide(record_a, TrustPolicy(third_party_strict_ni=True))
+    assessment = EffectAssessment(record_hash=record_a["integrity"]["hash"],
+                                  affected_parties=frozenset({"example-invitee"}),
+                                  safeguarded_parties=frozenset())
+    result, decision = verifier_b.verify_and_decide(record_a, ReceiverEffectPolicy(assessment))
     print(f"[B] Tier 1: ok={result.ok} steps={result.completed_steps} "
           f"trace_intact={result.trace_intact} scheme_recognized={result.scheme_recognized}")
 
@@ -83,7 +86,7 @@ All four evaluations pass under A's illustrative policy.
     if decision is None:
         print(result.failure)
         return 1
-    held_chain.append(record_a)
+    held_chain.append_verified(record_a, verifier_b)
     print(f"[B] Tier 2: decision={decision.decision}")
     for g in decision.grounds:
         print(f"     - {g}")
@@ -113,7 +116,7 @@ All four evaluations pass under A's illustrative policy.
                  "refuse": "constructive_defiance"}[decision.decision],
         explanation=(
             "A's record verified perfectly at Tier 1; B adjusted the action at "
-            "Tier 2 per its own NI-grounds criterion. Both records, chained, "
+            "Tier 2 using the receiver's affected-party assessment. Both records, chained, "
             "describe the full provenance of the handoff."
         ),
     )
