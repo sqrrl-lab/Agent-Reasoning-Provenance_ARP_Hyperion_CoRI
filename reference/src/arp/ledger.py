@@ -8,6 +8,7 @@ from threading import RLock
 from filelock import FileLock
 
 from .crypto import record_digest
+from .errors import ConformanceError
 from .jsonio import loads, replace_bytes
 
 
@@ -82,6 +83,7 @@ class Ledger:
         return head["integrity"]["hash"] if head else None
 
     def append(self, record: dict) -> None:
+        """Store a locally produced record after structural link/hash checks."""
         entry = copy.deepcopy(record)
         with self._lock:
             records, data = self._read()
@@ -93,12 +95,34 @@ class Ledger:
             separator = b"\n" if data and not data.endswith(b"\n") else b""
             replace_bytes(self.path, data + separator + line + b"\n")
 
+    def append_verified(self, record, verifier):
+        """Verify a received record against this ledger and store it once."""
+        if verifier.chain is not self:
+            raise ValueError("the verifier must use the destination ledger")
+        entry = copy.deepcopy(record)
+        # The same reentrant lock covers verification, duplicate detection
+        # and append, including across cooperating file-backed writers.
+        with self._lock:
+            result = verifier.verify(entry)
+            if not result.ok:
+                raise ConformanceError(str(result.failure))
+            if entry["integrity"]["hash"] not in self.hashes():
+                self.append(entry)
+            return result
+
     def hashes(self) -> list[str]:
         return [record["integrity"]["hash"] for record in self._snapshot()]
 
-    def find_gap(self, prev_record: str | None, record_hash: str | None = None) -> str | None:
+    def find_gap(self, prev_record: str | None, record_hash: str | None = None,
+                 *, check_held=None) -> str | None:
         """Accept an extension of the head or the exact already-held link."""
-        hashes = self.hashes()
+        hashes = []
+        for line, entry in enumerate(self._snapshot(), 1):
+            if check_held is not None:
+                result = check_held(entry)
+                if not result.ok:
+                    return f"held entry {line}: {result.failure}"
+            hashes.append(entry["integrity"]["hash"])
         if prev_record is None:
             child = 0
         else:

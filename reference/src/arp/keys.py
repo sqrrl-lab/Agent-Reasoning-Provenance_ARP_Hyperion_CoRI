@@ -15,9 +15,10 @@ from __future__ import annotations
 
 import base64
 import json
-from collections.abc import Iterable
+import re
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from rfc3339_validator import validate_rfc3339
@@ -33,7 +34,12 @@ class KeyAuthorityRecord:
     public_key: bytes
     agent_id: str
     authorized_from: str | None = None  # RFC 3339 UTC, inclusive
-    authorized_until: str | None = None  # RFC 3339 UTC, exclusive
+    authorized_until: str | None = None  # RFC 3339 instant, inclusive
+    revoked: bool = False                # receiver-local denial for this enrollment
+
+    def __post_init__(self):
+        if type(self.revoked) is not bool:
+            raise ValueError("revoked must be a JSON boolean")
 
 
 class KeyDirectory:
@@ -43,19 +49,54 @@ class KeyDirectory:
         raise NotImplementedError
 
     def is_authorized(self, record: KeyAuthorityRecord, agent_id: str, timestamp: str) -> bool:
-        if record.agent_id != agent_id:
+        if record.revoked or record.agent_id != agent_id:
             return False
         ts = _parse_rfc3339(timestamp)
         if record.authorized_from is not None and ts < _parse_rfc3339(record.authorized_from):
             return False
-        return record.authorized_until is None or ts < _parse_rfc3339(record.authorized_until)
+        return record.authorized_until is None or ts <= _parse_rfc3339(record.authorized_until)
 
 
-def _parse_rfc3339(value: str) -> datetime:
+def _parse_rfc3339(value: str) -> tuple[datetime, str]:
     if not isinstance(value, str) or not validate_rfc3339(value.upper()):
         raise ValueError("authority timestamps must be RFC 3339 with a zone")
-    dt = datetime.fromisoformat(value.upper())
-    return dt.astimezone(UTC)
+    # datetime alone truncates fractions after six digits. Compare the UTC
+    # whole second and normalized fraction separately, as the Node reader does.
+    parts = re.fullmatch(
+        r"(.{19})(?:\.(\d+))?(Z|[+-]\d\d:\d\d)", value.upper()
+    )
+    if parts is None:
+        raise ValueError("authority timestamps must be RFC 3339 with a zone")
+    whole, fraction, zone = parts.groups()
+    instant = datetime.fromisoformat(whole + zone).astimezone(UTC)
+    return instant, (fraction or "").rstrip("0")
+
+
+@dataclass(frozen=True)
+class ReceiverTimePolicy:
+    """Optional local screen for present use. The receiver supplies both limits."""
+
+    maximum_age: timedelta
+    future_skew: timedelta
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC)
+
+    def __post_init__(self):
+        if self.maximum_age < timedelta(0) or self.future_skew < timedelta(0):
+            raise ValueError("receiver time limits must be nonnegative")
+
+    def snapshot(self):
+        now = self.clock()
+        if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
+            raise ValueError("receiver clock must supply a timezone-aware datetime")
+        return now.astimezone(UTC)
+
+    def problem(self, timestamp: str, now: datetime) -> str | None:
+        instant = _parse_rfc3339(timestamp)
+        if instant < _parse_rfc3339((now - self.maximum_age).isoformat()):
+            return "declared timestamp exceeds the receiver's maximum age"
+        if instant > _parse_rfc3339((now + self.future_skew).isoformat()):
+            return "declared timestamp exceeds the receiver's permitted future skew"
+        return None
 
 
 class FileKeyDirectory(KeyDirectory):
@@ -88,6 +129,7 @@ class FileKeyDirectory(KeyDirectory):
                 agent_id=entry["agent_id"],
                 authorized_from=entry.get("authorized_from"),
                 authorized_until=entry.get("authorized_until"),
+                revoked=entry.get("revoked", False),
             )
             if rec.key_id in self._by_id:
                 raise ValueError("duplicate key identifier in directory")
@@ -106,6 +148,7 @@ class FileKeyDirectory(KeyDirectory):
                     "agent_id": r.agent_id,
                     "authorized_from": r.authorized_from,
                     "authorized_until": r.authorized_until,
+                    **({"revoked": True} if r.revoked else {}),
                 }
                 for r in records
             ]
@@ -137,6 +180,7 @@ __all__ = [
     "FileKeyDirectory",
     "KeyAuthorityRecord",
     "KeyDirectory",
+    "ReceiverTimePolicy",
     "KeyResolutionError",
     "StaticKeyDirectory",
 ]

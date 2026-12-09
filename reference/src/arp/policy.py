@@ -114,3 +114,39 @@ class TrustPolicy:
         if modifications:
             return Tier2Decision(decision="modify", grounds=grounds, modifications=modifications)
         return Tier2Decision(decision="accept")
+
+
+@dataclass(frozen=True)
+class EffectAssessment:
+    """Receiver-supplied evidence about one verified proposal."""
+
+    record_hash: str
+    affected_parties: frozenset[str]
+    safeguarded_parties: frozenset[str]
+
+    def __post_init__(self):
+        for name in ("affected_parties", "safeguarded_parties"):
+            parties = getattr(self, name)
+            if not isinstance(parties, frozenset) or any(
+                    not isinstance(p, str) or not p.strip() for p in parties):
+                raise ValueError(f"{name} must be a frozenset of nonblank party identifiers")
+
+
+class ReceiverEffectPolicy(TrustPolicy):
+    """Use a receiver's own effect assessment for this proposal, including local-only actions."""
+
+    def __init__(self, assessment: EffectAssessment | None = None):
+        super().__init__(third_party_strict_ni=False)
+        self.assessment = assessment
+
+    def decide(self, record: dict, *, tier1_ok: bool, scheme_recognized: bool | None = None) -> Tier2Decision:
+        decision = super().decide(record, tier1_ok=tier1_ok, scheme_recognized=scheme_recognized)
+        if decision.decision != "accept":
+            return decision
+        assessment = self.assessment
+        if assessment is None or assessment.record_hash != record["integrity"]["hash"]:
+            return Tier2Decision("defer", grounds=["receiver has no effect assessment bound to this proposal"])
+        if assessment.affected_parties - assessment.safeguarded_parties:
+            return Tier2Decision("modify", grounds=["an affected party lacks a receiver-verified safeguard"],
+                                 modifications=["obtain the missing safeguard before acting"])
+        return decision

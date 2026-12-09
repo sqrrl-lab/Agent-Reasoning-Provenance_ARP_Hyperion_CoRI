@@ -18,8 +18,12 @@ Tier 1; it simply carries no Tier-2 semantic enrichment.
 from __future__ import annotations
 
 import copy
+import sqlite3
 from binascii import Error as Base64Error
+from collections.abc import Mapping
+from contextlib import closing
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from .canonical import canonicalize
 from .crypto import (
@@ -31,7 +35,7 @@ from .crypto import (
     verify_signature,
 )
 from .errors import ArpError, StepFailure
-from .keys import KeyAuthorityRecord, KeyDirectory
+from .keys import KeyAuthorityRecord, KeyDirectory, ReceiverTimePolicy
 from .ledger import Ledger
 from .policy import Tier2Decision, TrustPolicy
 from .segments import SCHEME_REGISTRY, verify_trace
@@ -58,6 +62,8 @@ class VerificationResult:
     trace_divergence_ordinal: int | None = None
     scheme_recognized: bool | None = None
     completed_steps: list[int] = field(default_factory=list)
+    verified_segment_ordinals: list[int] = field(default_factory=list)
+    receiver_time_screen_passed: bool | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -65,10 +71,13 @@ class VerificationResult:
             "failure": self.failure.to_dict() if self.failure else None,
             "verified_agent_id": self.verified_agent_id,
             "verified_principal": self.verified_principal,
+            "principal_signature_scope": "action_only" if self.verified_principal else None,
             "policy_card_verified": self.policy_card_verified,
             "chain_continuity_verified": self.chain_continuity_verified,
             "trace_intact": self.trace_intact,
             "trace_divergence_ordinal": self.trace_divergence_ordinal,
+            "verified_segment_ordinals": self.verified_segment_ordinals,
+            "receiver_time_screen_passed": self.receiver_time_screen_passed,
             "scheme_recognized": self.scheme_recognized,
             "completed_steps": self.completed_steps,
         }
@@ -78,10 +87,11 @@ class Verifier:
     """A reference consumer with a trusted key directory and optional held evidence."""
 
     def __init__(self, key_directory: KeyDirectory, chain: Ledger | None = None,
-                 *, policy_card: bytes | None = None):
+                 *, policy_card: bytes | None = None, time_policy: ReceiverTimePolicy | None = None):
         self.key_directory = key_directory
         self.chain = chain
         self.policy_card = policy_card
+        self.time_policy = time_policy
 
     @property
     def schema(self) -> dict:
@@ -121,11 +131,13 @@ class Verifier:
             return "signature does not verify under the declared key and algorithm"
         return None
 
-    def _authority_problem(self, key, key_id, algorithm, identity, timestamp) -> str | None:
+    def _authority_problem(self, key, key_id, algorithm, identity, timestamp, as_of=None) -> str | None:
         if key.key_id != key_id or key.sig_alg != algorithm:
             return "resolved key identifier or algorithm differs from the record"
         if not self.key_directory.is_authorized(key, identity, timestamp):
             return "key was not authorized for agent or principal at the record timestamp"
+        if as_of is not None and not self.key_directory.is_authorized(key, identity, as_of.isoformat()):
+            return "key is outside the receiver's current authorization window"
         return None
 
     # -- step 5: reasoning-trace chain ----------------------------------------
@@ -143,7 +155,7 @@ class Verifier:
 
     # -- step 6: optional bindings ---------------------------------------------
 
-    def _check_bindings(self, record) -> str | None:
+    def _check_bindings(self, record, *, check_policy_card: bool, as_of=None) -> str | None:
         principal = record.get("principal", {})
         psig = principal.get("signature")
         if psig is not None:
@@ -151,7 +163,7 @@ class Verifier:
             if key_rec is None:
                 return f"principal.signature key_id {psig['key_id']!r} cannot be resolved"
             problem = self._authority_problem(key_rec, psig["key_id"], psig["sig_alg"],
-                                              principal["id"], record["timestamp"])
+                                              principal["id"], record["timestamp"], as_of)
             if problem:
                 return problem
             # Conformance decision: the principal signs the canonical form of
@@ -165,7 +177,7 @@ class Verifier:
             if not verify_signature(psig["sig_alg"], key_rec.public_key, message, signature):
                 return "principal.signature does not verify over the authorized action"
         digest = record.get("policy_card_digest")
-        if digest is not None and self.policy_card is not None:
+        if check_policy_card and digest is not None and self.policy_card is not None:
             algorithm, _ = parse_prefixed_hash(digest)
             if not constant_time_equal(digest, prefixed_digest(algorithm, self.policy_card)):
                 return "policy_card_digest differs from the held policy"
@@ -173,17 +185,62 @@ class Verifier:
 
     # -- the pipeline -----------------------------------------------------------
 
-    def verify_and_decide(self, record: dict, policy: TrustPolicy) -> tuple[VerificationResult, Tier2Decision | None]:
+    def verify_and_decide(self, record: dict, policy: TrustPolicy, *,
+                          revealed_segments: Mapping[int, bytes] | None = None
+                          ) -> tuple[VerificationResult, Tier2Decision | None]:
         """Evaluate one snapshot, applying the consumer policy only after integrity passes."""
         snapshot = copy.deepcopy(record)
-        result = self.verify(snapshot)
+        result = self.verify(snapshot, revealed_segments=revealed_segments)
         if not result.ok:
             return result, None
         return result, policy.decide(snapshot, tier1_ok=result.ok,
                                      scheme_recognized=result.scheme_recognized)
 
-    def verify(self, record: dict) -> VerificationResult:
-        """Run Tier 1. First failure halts; see VerificationResult."""
+    def claim_once(self, record: dict, policy: TrustPolicy, *, receiver_id: str,
+                   database: str | Path) -> tuple[VerificationResult, Tier2Decision | None]:
+        """Claim one accepted delivery in durable receiver-owned state, before any dispatch."""
+        if self.time_policy is None:
+            raise ValueError("claim_once requires an explicit receiver time policy")
+        if not isinstance(receiver_id, str) or not receiver_id.strip():
+            raise ValueError("a stable receiver identity is required")
+        if not str(database) or str(database) == ":memory:":
+            raise ValueError("a persistent SQLite file is required")
+        snapshot = copy.deepcopy(record)
+        result, decision = self.verify_and_decide(snapshot, policy)
+        if not result.ok or decision.decision != "accept":
+            return result, decision
+        if snapshot["outcome"] != "normal":
+            return result, Tier2Decision("refuse", grounds=["only a normal proposal can be claimed"])
+        # All processes serving this receiver must share the same durable database.
+        # A crash after commit leaves the claim in place for manual reconciliation.
+        try:
+            with closing(sqlite3.connect(Path(database))) as connection, connection:
+                connection.execute("PRAGMA synchronous = FULL")
+                connection.execute(
+                    "CREATE TABLE IF NOT EXISTS claims (receiver TEXT NOT NULL, agent TEXT NOT NULL, "
+                    "record_id TEXT NOT NULL, digest TEXT NOT NULL, PRIMARY KEY (receiver, agent, record_id))"
+                )
+                inserted = connection.execute(
+                    "INSERT INTO claims VALUES (?, ?, ?, ?) ON CONFLICT(receiver, agent, record_id) DO NOTHING",
+                    (receiver_id, result.verified_agent_id, snapshot["record_id"].lower(), snapshot["integrity"]["hash"]),
+                ).rowcount
+        except sqlite3.Error:
+            return result, Tier2Decision("defer", grounds=["receiver could not persist the delivery claim"])
+        if inserted != 1:
+            return result, Tier2Decision("refuse", grounds=["receiver already claimed this record identifier"])
+        return result, decision
+
+    def verify(self, record: dict, *,
+               revealed_segments: Mapping[int, bytes] | None = None) -> VerificationResult:
+        """Verify archived evidence, optionally including disclosed segment bytes."""
+        return self._verify(record, held_entry=False, reveals=revealed_segments)
+
+    def _verify_held(self, record: dict) -> VerificationResult:
+        # The enclosing Ledger checks ordered links in one snapshot. A current
+        # policy card or current record's disclosures do not apply to its history.
+        return self._verify(record, held_entry=True, reveals=None)
+
+    def _verify(self, record: dict, *, held_entry: bool, reveals) -> VerificationResult:
         completed: list[int] = []
 
         def fail(step, reason):
@@ -197,6 +254,7 @@ class Verifier:
             completed.append(number)
 
         integrity = record["integrity"]
+        as_of = None
         try:
             key = self.key_directory.resolve(integrity["key_id"])
             if key is None:
@@ -205,8 +263,13 @@ class Verifier:
             if problem:
                 return fail(2, problem)
             completed.append(2)
+            if not held_entry and self.time_policy is not None:
+                as_of = self.time_policy.snapshot()
+                problem = self.time_policy.problem(record["timestamp"], as_of)
+                if problem:
+                    return fail(3, problem)
             problem = self._authority_problem(key, integrity["key_id"], integrity["sig_alg"],
-                                              record["agent"]["id"], record["timestamp"])
+                                              record["agent"]["id"], record["timestamp"], as_of)
         except (ArpError, OSError, ValueError, OverflowError) as exc:
             return fail(3, f"key authority unavailable or invalid: {exc}")
         if problem:
@@ -215,11 +278,11 @@ class Verifier:
 
         predecessor = record.get("prev_record")
         chain_verified = None
-        if self.chain is None and predecessor is not None:
+        if not held_entry and self.chain is None and predecessor is not None:
             return fail(4, "a linked record requires its held chain")
-        if self.chain is not None:
+        if not held_entry and self.chain is not None:
             try:
-                problem = self.chain.find_gap(predecessor, integrity["hash"])
+                problem = self.chain.find_gap(predecessor, integrity["hash"], check_held=self._verify_held)
             except (ArpError, OSError, ValueError) as exc:
                 return fail(4, f"held chain unavailable or invalid: {exc}")
             if problem:
@@ -241,11 +304,27 @@ class Verifier:
                     completed_steps=completed, scheme_recognized=scheme_recognized,
                     trace_divergence_ordinal=divergence,
                 )
-            completed.append(5)
             trace_intact = True
 
+        verified_ordinals = []
+        if reveals is not None:
+            if not isinstance(reveals, Mapping) or any(type(i) is not int for i in reveals):
+                return fail(5, "revealed segments must map integer ordinals to raw bytes")
+            trace = record.get("reasoning_trace", [])
+            for ordinal, raw in sorted(reveals.items()):
+                if not 0 <= ordinal < len(trace) or not isinstance(raw, bytes):
+                    return fail(5, f"invalid disclosed ordinal or byte content at {ordinal}")
+                if prefixed_digest(integrity["hash_alg"], raw) != trace[ordinal]["content_digest"]:
+                    return VerificationResult(ok=False, failure=StepFailure(5, "revealed segment digest differs"),
+                                              completed_steps=completed, trace_intact=trace_intact,
+                                              trace_divergence_ordinal=ordinal,
+                                              verified_segment_ordinals=verified_ordinals)
+                verified_ordinals.append(ordinal)
+        if trace_intact:
+            completed.append(5)
+
         try:
-            problem = self._check_bindings(record)
+            problem = self._check_bindings(record, check_policy_card=not held_entry, as_of=as_of)
         except (ArpError, OSError, ValueError, OverflowError) as exc:
             problem = f"optional binding unavailable or invalid: {exc}"
         if problem is not None:
@@ -257,9 +336,11 @@ class Verifier:
             ok=True,
             verified_agent_id=record["agent"]["id"],
             verified_principal=record["principal"]["id"] if record["principal"].get("signature") else None,
-            policy_card_verified=True if self.policy_card is not None and record.get("policy_card_digest") else None,
+            policy_card_verified=True if not held_entry and self.policy_card is not None and record.get("policy_card_digest") else None,
             chain_continuity_verified=chain_verified,
             trace_intact=trace_intact,
+            verified_segment_ordinals=verified_ordinals,
+            receiver_time_screen_passed=True if as_of is not None else None,
             scheme_recognized=scheme_recognized,
             completed_steps=completed,
         )

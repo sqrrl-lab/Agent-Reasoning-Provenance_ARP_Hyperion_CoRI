@@ -31,6 +31,7 @@ jobs:
           python -I -m unittest discover -s reference/tests -v
           python tools/check_contracts.py
           python conformance/check_vectors.py
+          python conformance/check_key_windows.py
           arp demo
           python reference/examples/signed_record.py example-output
           arp verify example-output/record.json --keys example-output/public.json --chain example-output/ledger.jsonl --tier2
@@ -48,6 +49,7 @@ jobs:
           node conformance/independent/selftest.mjs agent-reasoning-provenance-0.1.schema.json conformance/v0.1/inputs/POLICY.md
           node conformance/independent/verify.mjs conformance/v0.1/inputs/index.json agent-reasoning-provenance-0.1.schema.json > "$RUNNER_TEMP/arp-independent.json"
           python conformance/check_vectors.py --observed "$RUNNER_TEMP/arp-independent.json"
+          python conformance/check_key_windows.py --node
 
   hyperion:
     runs-on: ubuntu-latest

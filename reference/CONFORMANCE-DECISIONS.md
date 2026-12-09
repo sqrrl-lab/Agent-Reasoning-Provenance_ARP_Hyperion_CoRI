@@ -71,14 +71,14 @@ Decision: the signed message is the exact `integrity.hash` string
 (e.g. `sha3-512:4b8d…`) encoded as UTF-8 — the hash field verbatim, prefix
 included, not the raw decoded digest bytes.
 
+Revision 5 specifies pure FIPS 204 ML-DSA with a zero-byte context for ML-DSA-65 and ML-DSA-87. The receiver pins the declared algorithm and key identifier to the same trusted public key and identity. Both identifiers sit outside the producer signature. Any change to these signed bytes requires its own version. [FIPS 204](https://doi.org/10.6028/NIST.FIPS.204)
+
 ## 6. `principal.signature` message: canonical form of the authorized action
 
 Spec: ARP-0002 step 6 — "verify principal.signature over the authorized
 action".
 
-Decision: the message is `canonical_json(record.action)` in UTF-8. The profile also checks the principal identity, key algorithm and authorization window in the trusted directory. A future
-revision should state this; until then, principals and verifiers both follow
-this rule.
+The message is `canonical_json(record.action)` in UTF-8. Step 6 separately checks the enrolled identity, algorithm and inclusive key window. A valid signature authenticates the action bytes under that key. Binding a grant to this record, agent, audience, challenge or time needs a versioned signature format or independent authorization.
 
 ## 7. Key authority: pluggable directory, file-based reference
 
@@ -92,9 +92,13 @@ The reference ships `FileKeyDirectory` (JSON) and `StaticKeyDirectory`
 (in-memory). Deployments with TPM/KMS/PKD infrastructure substitute their
 own resolver; an unresolvable key is a step-3 failure, never a pass-through.
 
+Both optional bounds include the endpoint and refer to RFC 3339 instants. The Python implementation previously excluded the upper bound. It now agrees with the public experiment policy and Node reader, including fractional seconds and equivalent zone offsets. Receiver-local revocation, current-use clock checks and a persistent one-use claim are documented in the [reference guide](README.md#archive-verification-and-current-use).
+
 ## 8. Held-chain evidence
 
 ARP-0002 §3.1 requires a known predecessor for every non-genesis record. The verifier fails at step 4 when that chain is unavailable, the record conflicts with an already-held child, or local chain integrity fails. A standalone genesis omits the step and reports `chain_continuity_verified: null`. Given a chain, the verifier can recheck its genesis or any other held link. The consumer chooses and authenticates its chain checkpoint.
+
+The Python reader authenticates each held entry’s schema, hash, enrolled signing key, signature and applicable bindings before accepting its position. Historical entries use their declared time with the selected directory. Current-delivery age limits apply to the candidate. A trusted checkpoint external to the file is needed to detect truncation of an otherwise valid suffix.
 
 ## 9. Empty reasoning traces are rejected
 
@@ -124,3 +128,5 @@ This implementation uses the RFC 8785 library for UTF-16 property ordering and E
 The original schema description refers to an agent’s chain. ARP-0001 §4 and ARP-0002 §3.1 now explain that the receiver selects a ledger for the published handoff profile. The demo uses one explicitly shared ledger whose successive records can have different authorized signers. Normative cross-chain references, witnesses and deployment-wide authority remain open. An authenticated declaration alone cannot establish causal fidelity to a model’s computation.
 
 Engineering revision prepared by OpenAI Codex, 8 December 2026.
+
+Editorial and engineering revision prepared by OpenAI Codex under the direction of Christopher Ryan Evans, 9 December 2026.

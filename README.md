@@ -22,7 +22,7 @@ python tools/check_contracts.py
 
 The demo creates two signed synthetic records. Agent B verifies A’s record, applies its own policy and records its decision to modify. It then checks the link between their records. A second example writes the public inputs needed to run the verifier yourself. [Runnable examples](reference/examples/README.md)
 
-Seven fixed examples let you test a receiving agent against the same signed bytes. In the calendar case, the receiving agent verifies the record and returns “modify” under the example policy. [Results, signed examples and replay instructions](conformance/v0.1/README.md)
+Seven fixed examples let receiving agents check the same signed bytes. In the calendar case, the published keyword policy returns “modify.” The current demo reaches that decision because the receiver identifies an invitee whose safeguard is missing. Six additional cases test key-window boundaries. [Signed examples](conformance/v0.1/README.md) · [Receiver checks and remaining protocol questions](REPOSITORY_AUDIT_REPORT.md#receiver-review-of-9-december-2026)
 
 ## What is ARP?
 
@@ -103,8 +103,8 @@ These distinctions define the research problem rather than diminish it. The aim 
 
 | Resource | Description |
 | --- | --- |
-| [ARP-0001](ARP-0001-agent-reasoning-provenance.docx) | Record format, integrity, signing, segmentation, and producer conformance (v0.1, draft revision 4, with a comparison to the Intent Declaration Primitive). |
-| [ARP-0002](ARP-0002-verification-procedure.docx) | Ordered verification pipeline, failure semantics, consumer trust decisions, and verifier conformance, including the receiver-selected shared ledger (revised 8 December 2026). |
+| [ARP-0001](ARP-0001-agent-reasoning-provenance.docx) | Record format, exact signing mode, trace commitments and producer conformance (v0.1, draft revision 5). Includes a comparison to the Intent Declaration Primitive. |
+| [ARP-0002](ARP-0002-verification-procedure.docx) | Ordered verification, key windows, authenticated held history, signature scope and the receiver’s trust decision (revised 9 December 2026). |
 | [JSON Schema](agent-reasoning-provenance-0.1.schema.json) | Machine-readable ARP v0.1 record contract. |
 | [CoRI — Fourth Revision](The-Framework-for-Co-Responsible-Intelligence_4th-Revision_v1.2.pdf) | Philosophical foundations, the PKD, distributed normative participation, and the research agenda. |
 | [DN-0001](docs/DN-0001-interactive-proof-of-concept.docx) | Interactive proof-of-concept design note. |

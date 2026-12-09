@@ -1,0 +1,8 @@
+[
+  {"id":"K01","authorized_from":"2026-12-08T15:48:27.000000001Z","authorized_until":null,"tier1":false,"failed_step":3},
+  {"id":"K02","authorized_from":"2026-12-08T15:48:27Z","authorized_until":null,"tier1":true,"failed_step":null},
+  {"id":"K03","authorized_from":"2026-12-08T15:48:26Z","authorized_until":"2026-12-08T15:48:28Z","tier1":true,"failed_step":null},
+  {"id":"K04","authorized_from":null,"authorized_until":"2026-12-08T15:48:27Z","tier1":true,"failed_step":null},
+  {"id":"K05","authorized_from":null,"authorized_until":"2026-12-08T15:48:26.999999999Z","tier1":false,"failed_step":3},
+  {"id":"K06","authorized_from":"2026-12-08T10:48:27-05:00","authorized_until":"2026-12-08T15:48:27.000Z","tier1":true,"failed_step":null}
+]
