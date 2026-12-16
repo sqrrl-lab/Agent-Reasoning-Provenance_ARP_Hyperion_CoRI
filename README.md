@@ -110,6 +110,7 @@ These distinctions define the research problem rather than diminish it. The aim 
 | [DN-0001](docs/DN-0001-interactive-proof-of-concept.docx) | Interactive proof-of-concept design note. |
 | [Python reference implementation](reference/README.md) | Experimental verifier, producer, key directory, local ledger and signed CLI examples. |
 | [Receiving-agent experiment](conformance/v0.1/README.md) | Signed inputs, expected verdicts, an independent Node.js implementation and both observed runs. |
+| [BoundaryAttest interoperability review (16 December 2026)](docs/2026-12-16-boundaryattest-interoperability-review.md) | Dated record of an externally authored experimental probe, AI-assisted replay, adversarial findings and open questions; no specification changes. |
 | [Hyperion research artifacts](hyperion/README.md) | Offline schema checks and a reproducible Rust research derivative. |
 | [Repository audit](REPOSITORY_AUDIT_REPORT.md) | Baseline, repairs, validation evidence and unresolved decisions. |
 
