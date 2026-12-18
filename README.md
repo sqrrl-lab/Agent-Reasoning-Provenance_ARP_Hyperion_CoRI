@@ -111,6 +111,8 @@ These distinctions define the research problem rather than diminish it. The aim 
 | [Python reference implementation](reference/README.md) | Experimental verifier, producer, key directory, local ledger and signed CLI examples. |
 | [Receiving-agent experiment](conformance/v0.1/README.md) | Signed inputs, expected verdicts, an independent Node.js implementation and both observed runs. |
 | [BoundaryAttest interoperability review (16 December 2026)](docs/2026-12-16-boundaryattest-interoperability-review.md) | Dated record of an externally authored experimental probe, AI-assisted replay, adversarial findings and open questions; no specification changes. |
+| [Interoperability research log](docs/INTEROPERABILITY_RESEARCH_LOG.md) | Chronological, non-normative record of external interoperability exchanges, reproductions, implementation feedback and open research questions. |
+| [BoundaryAttest follow-up review (17 December 2026)](docs/2026-12-17-boundaryattest-follow-up-review.md) | Source-level follow-up review of Cullen Meyers's separate reproduction, runtime outcome validation correction, regression coverage and reproduction safeguards. |
 | [Hyperion research artifacts](hyperion/README.md) | Offline schema checks and a reproducible Rust research derivative. |
 | [Repository audit](REPOSITORY_AUDIT_REPORT.md) | Baseline, repairs, validation evidence and unresolved decisions. |
 
