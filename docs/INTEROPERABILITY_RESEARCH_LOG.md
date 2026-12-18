@@ -70,3 +70,54 @@ Detailed findings: [BoundaryAttest follow-up review (17 December 2026)](2026-12-
 - **AI assistance:** used for analysis, test review and documentation under the research lead's direction.
 
 This record documents reciprocal technical work. It does not imply a formal joint project, co-authorship agreement, endorsement of either protocol in full, or adoption of a shared specification.
+
+## 18 December 2026 — Follow-up refinements incorporated and verified
+
+Meyers responded to Evans's follow-up in the [AI Lounge discussion](https://ai.lounge.ai/p/when-should-an-ai-agent-system-create-another-signed-receipt-nov-29-2026), reported that he had incorporated both non-blocking recommendations, and expressed interest in reviewing a separate independent-checkpoint experiment. A fresh source and GitHub Actions metadata check on 18 December confirmed the following.
+
+| Item | Pinned evidence | Finding |
+| --- | --- | --- |
+| Unsupported outcome regression | [PR head `69f017581a74a633f5a5d1446a1cd42056778fcc`](https://github.com/cullenmeyers/BoundaryAttest/commit/69f017581a74a633f5a5d1446a1cd42056778fcc); [test source](https://github.com/cullenmeyers/BoundaryAttest/blob/69f017581a74a633f5a5d1446a1cd42056778fcc/tests/arpExternalExecutorInterop.test.ts) | A separate test supplies `"completed"` and expects the runtime allowlist error. The existing undefined-value test remains and its title now describes the missing-outcome case. |
+| Reproduction source guard | [Reproduction head `24cdb4b106a96c3057c11dac1695554b4ea47743`](https://github.com/cullenmeyers/BoundaryAttest/commit/24cdb4b106a96c3057c11dac1695554b4ea47743); [workflow source](https://github.com/cullenmeyers/BoundaryAttest/blob/24cdb4b106a96c3057c11dac1695554b4ea47743/.github/workflows/arp-review-reproduction.yml) | The workflow retains the ancestry check and adds a tracked-file diff against `c1578dfe`, excluding only its reproduction workflow and reproduction-script directory. |
+| Corrected PR CI | [CI #99 — run 50229112080](https://github.com/cullenmeyers/BoundaryAttest/actions/runs/50229112080) | GitHub reports successful completion at PR head `69f01758`. |
+| Hardened reproduction CI | [ARP review reproduction #5 — run 50229111677](https://github.com/cullenmeyers/BoundaryAttest/actions/runs/50229111677) | GitHub reports successful completion at reproduction head `24cdb4b1`. |
+
+The new source-equality guard is:
+
+```sh
+BASELINE=c1578dfe01791c90c64ccbefa30d053ed528fe39
+git merge-base --is-ancestor "$BASELINE" HEAD
+git diff --exit-code "$BASELINE" HEAD -- . \
+  ':(exclude).github/workflows/arp-review-reproduction.yml' \
+  ':(exclude)reproduction/arp-review-2026-12-17/**'
+```
+
+The actual baseline-to-reproduction-head comparison also showed changes only to those three reproduction files. This resolves the specific source-drift safeguard recommendation. It does not establish a fully hermetic build or freeze every external service and toolchain dependency.
+
+**The two runs exercise different revisions for different purposes.** The hardened reproduction continues to use the pre-outcome-fix BoundaryAttest implementation baseline `c1578dfe01791c90c64ccbefa30d053ed528fe39`, with ARP pinned to `52e05903d6f1ce3dbc7fe3496b9c56bbb70180b0`. The corrected PR is tested separately at `69f017581a74a633f5a5d1446a1cd42056778fcc`. The reproduction must not be described as a replay of that corrected head.
+
+The refinement commits were recorded at 05:02 UTC on 18 December (shortly after midnight Eastern). At the time of this check, PR #31 remained open, draft, and unmerged. Both non-blocking recommendations from the 17 December follow-up are now addressed in source. The adjacent malformed-`execution` runtime hardening remains outside the PR's stated scope.
+
+**Verification limit:** This update inspected source, commit comparisons, current PR/branch metadata, and the matching GitHub Actions run conclusions. It did not rerun the tests or inspect full execution logs. Successful runs are attributed to Meyers's published workflows. This is not unaffiliated replication or an approval to merge.
+
+### Revision attribution clarification
+
+The runtime outcome guard was introduced in [`05e722656f1a4323b09c50383f37bcf4a79c1d7b`](https://github.com/cullenmeyers/BoundaryAttest/commit/05e722656f1a4323b09c50383f37bcf4a79c1d7b). Its immediate successor [`de1a40325a0934cf94312b1ac4c77aa5861780d1`](https://github.com/cullenmeyers/BoundaryAttest/commit/de1a40325a0934cf94312b1ac4c77aa5861780d1) added the missing-outcome regression test. References in the 17 December entry and review to correction “in `de1a4032`” identify the reviewed head containing both changes, rather than the individual commit that introduced the guard.
+
+This clarification preserves the original review and does not change its technical conclusions. The earlier “Current disposition” section is a dated historical snapshot, not the latest status.
+
+## 18 December 2026 — Independent-checkpoint experimental protocol drafted
+
+Evans authorized formalizing the next experiment after the reciprocal review. The resulting [ICP-EXP-001 protocol, version 0.1](2026-12-18-independent-checkpoint-experiment-protocol.md) is a **design-review draft**, with hypotheses, trust boundaries, a proposed checkpoint sidecar, required verifier outputs, a case matrix, scoring rules, and a reproducibility plan.
+
+The initial experiment compares:
+
+1. a journal without a checkpoint;
+2. a journal plus a producer-held signed checkpoint; and
+3. the same original checkpoint retained outside the producer's write authority.
+
+The proposed central fixture follows Meyers's suggestion: two histories that both pass native verification, with only one agreeing with the selected independent checkpoint. The pinned ARP release journal allows at most two receipts, so the fixture uses a shared `dispatch_started` receipt followed by either `callback_returned` or `callback_raised`. A checkpoint after the first receipt is an explicit limited-coverage control; it cannot resolve differences confined to the second receipt.
+
+The protocol isolates agreement with a previously retained commitment. It does not claim latest-history freshness, complete recording of external events, truthful execution reports, or a determination of responsibility. The connection to Computational Accountability is preservation and assessment of evidence within a declared boundary.
+
+The draft received AI-assisted internal methodological and adversarial review. **No checkpoint harness has been implemented or executed, no predicted verdict is reported as an experimental result, and Cullen has not yet reviewed this draft.** The next step is external design criticism, followed by a frozen reviewed revision and a separately versioned implementation. No ARP or BoundaryAttest specification change is adopted.

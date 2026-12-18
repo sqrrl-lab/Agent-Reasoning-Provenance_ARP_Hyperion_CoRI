@@ -113,6 +113,7 @@ These distinctions define the research problem rather than diminish it. The aim 
 | [BoundaryAttest interoperability review (16 December 2026)](docs/2026-12-16-boundaryattest-interoperability-review.md) | Dated record of an externally authored experimental probe, AI-assisted replay, adversarial findings and open questions; no specification changes. |
 | [Interoperability research log](docs/INTEROPERABILITY_RESEARCH_LOG.md) | Chronological, non-normative record of external interoperability exchanges, reproductions, implementation feedback and open research questions. |
 | [BoundaryAttest follow-up review (17 December 2026)](docs/2026-12-17-boundaryattest-follow-up-review.md) | Source-level follow-up review of Cullen Meyers's separate reproduction, runtime outcome validation correction, regression coverage and reproduction safeguards. |
+| [Independent-checkpoint experiment protocol (18 December 2026)](docs/2026-12-18-independent-checkpoint-experiment-protocol.md) | Design-review draft comparing producer-held and independently retained checkpoints for signed release histories; hypotheses and predicted tests, with no checkpoint results or specification changes. |
 | [Hyperion research artifacts](hyperion/README.md) | Offline schema checks and a reproducible Rust research derivative. |
 | [Repository audit](REPOSITORY_AUDIT_REPORT.md) | Baseline, repairs, validation evidence and unresolved decisions. |
 
